@@ -1,0 +1,84 @@
+---
+name: open-agent-creator
+description: >-
+  Create, adapt, and share cross-tool coding agents (pi, Claude Code, OpenCode) that carry a
+  portable memory standard and a built-in `init` command. Use when the user wants to build a new
+  agent from scratch, port an existing agent to another harness, define how agent memory is stored
+  in git, make an agent installable on a new device, or fix an agent that silently fails to load.
+  Covers agent frontmatter dialects, tool-name mapping, memory scopes, .pi/agent-memory layout,
+  and the init contract (sync memory repo, install missing plugins, prepare directories).
+license: MIT
+metadata:
+  status: skeleton
+  handoff: .omo/handoff/handoff-agent-memory-2026-12-18.md
+---
+
+# Open Agent Creator
+
+> **状态：骨架（skeleton）。** 本会话只搭建目录框架；具体实现见 `.omo/handoff/handoff-agent-memory-2026-12-18.md`（本机，不入库）。
+
+## 这个 skill 负责什么
+
+把一个 agent 从“一个写死的 md 文件”提升为**可移植、可分享、可自我初始化**的资产：
+
+1. **三端定义**：canonical 用 pi 方言；pi 侧软链；Claude Code / OpenCode 由 `link` 生成适配文件。
+2. **记忆标准**：项目级 / 用户级 / 设备级三级判定，`MEMORY.md` 为薄索引，正文与 docs 分离。
+3. **`init` 契约**：每个被创建的 agent 自带 `init`，负责同步记忆仓库、补齐缺失插件、准备目录、自检。
+4. **可移植性 lint**：覆盖已实测的 12 条“静默失效”形态。
+5. **分享**：仓库自包含（`install.sh` / `init`），外部使用者不依赖私有工具链。
+
+## 不负责什么
+
+- **注册与部署编排**属于 `one-workspace-os`：agent 的注册表、sync、按 `init` 部署。本 skill 只产出 agent 本身与它的 `init`。
+- 具体项目的业务 agent 内容。
+
+## 记忆模型（结论摘要）
+
+判定三问：
+
+```
+换一台机器还成立吗？ 否 → 设备级（本地配置，不进 MEMORY.md）
+  是 → 换一个仓库还成立吗？ 否 → 项目级
+        是 → 用户级
+```
+
+原生注入一律 `scope: project`；用户级走共享文件 + 正文指示额外读取。写入默认落 `scratch.md`（不入库），归并后才改 `MEMORY.md`（入库、被注入、≤200 行 / ≤16KB）。
+
+## `init` 契约（被创建的 agent 必须实现）
+
+`init` 是 agent 仓库自带的入口，幂等、可重复执行、失败可诊断：
+
+1. 探测本机存在哪些 harness（`~/.pi/agent`、`~/.claude`、`~/.config/opencode`）；
+2. 同步记忆仓库（clone / pull；缺失则按 `.example` 生成模板，不覆盖本地已有内容）；
+3. 补齐 agent 依赖的插件 / 扩展（缺失则报告并给出安装命令；不得静默跳过）；
+4. 创建/修正软链与适配文件（`link --check` 语义）；
+5. 自检并输出一份可读报告：加载路径、记忆路径、缺失项、下一步。
+
+约束：`init` 不得写入任何设备无关但会被 git 跟踪的文件；任何改动前先打印将要做什么。
+
+## 已知的硬约束（不要试图绕过）
+
+- 三端 frontmatter 无法共用一份文件（`tools` 类型、`permission` 语义、`memory` 类型互斥）。
+- pi 拒绝软链的记忆目录与根；Claude 允许软链；OpenCode 没有原生 agent 记忆。
+- pi 每个 agent 只注入一个固定文件 `MEMORY.md`，格式不可定制。
+- “必须去读某些文档”是**指令**，只能写在 agent 正文，不能写在 MEMORY.md 里。
+
+细节与源码行号：`.omo/handoff/handoff-agent-memory-2026-12-18.md`。
+
+## 下一步（在 open-agent-creator 仓库内完成）
+
+- [ ] 读 handoff，定稿记忆仓库形态（独立仓库 vs 与 agent 同仓库）
+- [ ] 写 `references/memory-spec.md`、`three-end-matrix.md`、`init-contract.md`
+- [ ] 实现 `link` / `init` 脚本与 `--check`
+- [ ] 可移植性 lint 规则
+- [ ] 自我进化流程（lesson → rule → eval → gate）
+
+## 目录
+
+```
+skills/open-agent-creator/
+├── SKILL.md
+├── references/          # 规范与映射表
+└── (scripts/, templates/ 待实现)
+.omo/handoff/            # 本机，不入库：调研事实与设计过程
+```

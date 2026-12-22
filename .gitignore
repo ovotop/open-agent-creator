@@ -1,0 +1,11 @@
+# 本机状态 / 会话产物（.omo / .omwf 仅本地，不入库）
+.omo/
+.omwf/
+.codegraph/
+.codegraph
+conversations/
+.DS_Store
+
+# 工具安装目录
+.claude/
+.opencode/
