@@ -9,13 +9,13 @@ description: >-
   and the init contract (sync memory repo, install missing plugins, prepare directories).
 license: MIT
 metadata:
-  status: skeleton
+  status: delivered
   handoff: .omo/handoff/handoff-agent-memory-2026-12-18.md
 ---
 
 # Open Agent Creator
 
-> **状态：骨架（skeleton）。** 本会话只搭建目录框架；具体实现见 `.omo/handoff/handoff-agent-memory-2026-12-18.md`（本机，不入库）。
+> **状态：已交付。** 记忆规范与三端映射表见 `references/memory-spec.md`、`references/three-end-matrix.md`，模板见 `templates/agent/`；调研事实见 `.omo/handoff/handoff-agent-memory-2026-12-18.md`（本机，不入库）。
 
 ## 这个 skill 负责什么
 
@@ -42,13 +42,23 @@ metadata:
         是 → 用户级
 ```
 
-原生注入一律 `scope: project`；用户级走共享文件 + 正文指示额外读取。写入默认落 `scratch.md`（不入库），归并后才改 `MEMORY.md`（入库、被注入、≤200 行 / ≤16KB）。
+唯一注入槽是 `memory: {scope: project, path: <agent>}`；用户级每 agent 一个独立 git 仓 + 正文指示额外读取。写入默认落 `scratch.md`（不入库），归并后才改 `MEMORY.md`（入库、被注入、≤200 行 / ≤16KB）。
+
+## 记忆与部署
+
+结论以 `references/memory-spec.md`（记忆规范）与 `references/three-end-matrix.md`（三端 frontmatter / 工具名 / 模型映射）为准，本节只做摘要：
+
+- **项目级是唯一注入槽**：`memory: {scope: project, path: <agent>}`，路径 `<项目>/.pi/agent-memory/<agent>/`；注入槽只给项目级，注入内容落在项目仓库内，可被代码评审发现并回滚。
+- **用户级是每 agent 一个独立 git 仓**：路径 `<用户目录>/.pi/agent/agent-memory/<agent>/`，远端只存在于该目录自己的 `.git/config`，agent 定义仓库不 bake 默认远端地址；不被自动注入，靠 agent 正文指示读取。
+- **写入两段**：先落草稿 `scratch.md`（不入库、不被注入），再归并进 `MEMORY.md`；正文含逐字覆盖句，禁止直接往 `MEMORY.md` 追加。
+- **提交纪律**：会话内提交信息固定形如 `mem(<agent>): <一句话>`；`memory.sh sync` 的同步提交必须带 `--message`，缺 `--message` 非零退出；push 只打印命令，由人执行。
+- **软链政策**：软链默认禁用，只有同时具备源码级或本机实测证据、且 `link --check` 有断言能发现其未生效时才允许使用；不满足时改用拷贝并由 `link --check` 发现漂移。
 
 ## `init` 契约（被创建的 agent 必须实现）
 
 `init` 是 agent 仓库自带的入口，幂等、可重复执行、失败可诊断：
 
-1. 探测本机存在哪些 harness（`~/.pi/agent`、`~/.claude`、`~/.config/opencode`）；
+1. 探测本机存在哪些 harness（`<用户目录>/.pi/agent`、`<用户目录>/.claude`、`<用户目录>/.config/opencode`）；
 2. 同步记忆仓库（clone / pull；缺失则按 `.example` 生成模板，不覆盖本地已有内容）；
 3. 补齐 agent 依赖的插件 / 扩展（缺失则报告并给出安装命令；不得静默跳过）；
 4. 创建/修正软链与适配文件（`link --check` 语义）；
@@ -67,8 +77,8 @@ metadata:
 
 ## 下一步（在 open-agent-creator 仓库内完成）
 
-- [ ] 读 handoff，定稿记忆仓库形态（独立仓库 vs 与 agent 同仓库）
-- [ ] 写 `references/memory-spec.md`、`three-end-matrix.md`、`init-contract.md`
+- [x] 读 handoff，定稿记忆仓库形态（用户级每 agent 一个独立 git 仓，不与 agent 同仓库）
+- [x] 写 `references/memory-spec.md`、`three-end-matrix.md`
 - [ ] 实现 `link` / `init` 脚本与 `--check`
 - [ ] 可移植性 lint 规则
 - [ ] 自我进化流程（lesson → rule → eval → gate）
@@ -78,7 +88,8 @@ metadata:
 ```
 skills/open-agent-creator/
 ├── SKILL.md
-├── references/          # 规范与映射表
-└── (scripts/, templates/ 待实现)
+├── references/          # memory-spec.md、three-end-matrix.md
+├── templates/agent/     # MEMORY.md、.gitignore、memory-body.md、agent.example.md
+└── (scripts/ 待实现)
 .omo/handoff/            # 本机，不入库：调研事实与设计过程
 ```

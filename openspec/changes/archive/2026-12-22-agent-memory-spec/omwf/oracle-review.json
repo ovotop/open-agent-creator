@@ -1,0 +1,627 @@
+{
+  "version": 1,
+  "change_name": "agent-memory-spec",
+  "scenarios": {
+    "ac1": {
+      "id": "ac1",
+      "anchor": "847412de336760d7",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "checks/ac1.sh:36",
+          "message": "AND-bullet pattern '不写入任何 `MEMORY.md`' is an unanchored substring not tied to 设备级; anchor it to '设备级经验走本体配置…不写入任何 `MEMORY.md`' to prevent future vacuous satisfaction",
+          "notes": "Not vacuous today: only §1 occurrence is memory-spec.md:12, the device-level bullet"
+        },
+        {
+          "criterion": "style",
+          "location": "checks/ac1.sh:34",
+          "message": "WHEN example triggers (本机路径、本机安装位置、本机账号, spec.md:11) are not asserted; coverage relies on the canonical decision-tree question (design doc:58) as the semantic operationalization",
+          "notes": "Accepted as semantically equivalent per design ground truth; add requires only if literal example coverage is wanted"
+        }
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-22T21:09:01+08:00",
+      "review_round": 1
+    },
+    "ac2": {
+      "id": "ac2",
+      "anchor": "bdbffc8b3d8de63b",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "checks/ac2.sh:35",
+          "message": "'是 → 进入第 2 问' 未锚定第一问问句「换一台机器还成立吗？」本身；若第一问改词，ac2 单独运行仍通过（当前由 ac1 钉住问句）。建议补一条问句文本断言使本检查自含。",
+          "notes": "mutation-robustness 弱点；三条断言均非真空，不构成 blocker"
+        },
+        {
+          "criterion": "style",
+          "location": "checks/ac2.sh:34-36",
+          "message": "'换一个仓库还成立吗？' 与 '否 → 项目级' 两条模式未绑定在同一行，仅靠 §1 内共现通过；可改断言整行片段 '换一个仓库还成立吗？否 → 项目级' 提高耦合。",
+          "notes": ""
+        }
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-22T21:09:01+08:00",
+      "review_round": 1
+    },
+    "ac3": {
+      "id": "ac3",
+      "anchor": "50edf58af4a8ea98",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "checks/ac3.sh:34-35",
+          "message": "ac3 asserts only the branch transitions ('是 → 进入第 2 问', '是 → 用户级') without anchoring the question wordings ('换一台机器还成立吗？', '换一个仓库还成立吗？'), unlike ac1/ac2. Adding those two require lines would make ac3 standalone-complete against a reworded-question drift; currently covered only when run_all.sh co-runs ac1/ac2.",
+          "notes": "Hardening only; the delivered tree at memory-spec.md:9-10 is correct and the suite (run_all.sh) pins question semantics via ac1/ac2."
+        }
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-22T21:09:01+08:00",
+      "review_round": 1
+    },
+    "ac4": {
+      "id": "ac4",
+      "anchor": "ad9d40544f3cae78",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "checks/ac4.sh:34-36",
+          "message": "Substring match has no negation guard: a future sentence like「不得…拆成两条…」would satisfy the THEN pattern. Optional: add a negative guard grep -F for the negated phrasing if the reference doc becomes editable.",
+          "notes": "fail-safe direction is false-negative on rewording, not false-positive today; delivered text at memory-spec.md:16-18 is positively stated"
+        },
+        {
+          "criterion": "style",
+          "location": "checks/ac4.sh:34-36",
+          "message": "Full-sentence pinning is brittle to benign editorial rewording of references/memory-spec.md; acceptable tradeoff under the structural verification profile (contract itself mandates literal sentences elsewhere).",
+          "notes": "consistent with change-wide convention; not a blocker"
+        }
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-22T21:09:01+08:00",
+      "review_round": 1
+    },
+    "ac5": {
+      "id": "ac5",
+      "anchor": "0321c93cf9ac94d0",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "checks/ac5.sh:37",
+          "message": "内容行断言是前缀匹配（止于「这个人的偏好」），行尾用户级取值若被改坏仍会通过；其余三行为整行匹配。建议改为整行固定串以对齐强度。",
+          "notes": "非阻塞：断言仍限定于 awk 提取的 §2 段内且覆盖两列关键取值，不构成空转检查；仅是防漂移强度问题。"
+        }
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-22T21:09:01+08:00",
+      "review_round": 1
+    },
+    "ac6": {
+      "id": "ac6",
+      "anchor": "1437fea49f619ade",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "checks/ac6.sh:6",
+          "message": "FILE path is CWD-relative; resolving it from the script's own directory would make the check runnable from any CWD. Current form matches the contract's run-from-repo-root convention, so this is optional.",
+          "notes": "exit-contract.md:6 pins verification_command to bash checks/run_all.sh from repo root; keeping sibling consistency is a valid reason to leave as-is."
+        }
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-22T21:09:01+08:00",
+      "review_round": 1
+    },
+    "ac7": {
+      "id": "ac7",
+      "anchor": "679c03fac019a675",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "openspec/changes/agent-memory-spec/specs/agent-memory/spec.md:43",
+          "message": "THEN inline code `agent-memory/<agent>/` omits the `.pi/agent/` segments mandated by design.md:75 and asserted by checks/ac7.sh:34; consider writing the full placeholder `<用户目录>/.pi/agent/agent-memory/<agent>/` to remove the ambiguity.",
+          "notes": "Non-blocking: design doc is intent ground truth and the spec tail string is a substring of the asserted path."
+        },
+        {
+          "criterion": "style",
+          "location": "checks/ac7.sh:37",
+          "message": "Pattern hard-codes `.git/config` while spec.md:44 says 'git 配置中'; stricter than the spec literal, so an equivalent rewording of memory-spec.md:52 would fail the check.",
+          "notes": "Brittleness of structural fixed-string checks; acceptable under the structural verification profile."
+        }
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-22T21:09:01+08:00",
+      "review_round": 1
+    },
+    "ac8": {
+      "id": "ac8",
+      "anchor": "619c2bd844850bed",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "checks/ac8.sh:34",
+          "message": "WHEN bullet's '为某个 agent' dimension is only implicitly covered; consider asserting memory-spec.md:97's '<agent>' path-concatenation line to pin the agent-scoped root usage",
+          "notes": "optional hardening; the scenario's WHEN semantic core is already asserted by pattern 1"
+        }
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-22T21:09:01+08:00",
+      "review_round": 1
+    },
+    "ac9": {
+      "id": "ac9",
+      "anchor": "4582972ffd581d30",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "checks/ac9.sh:33",
+          "message": "Pattern requires '不存在时' while spec bullet (spec.md:57) reads '不存在' — check is marginally stricter than spec wording; consider matching the spec bullet verbatim (or drop the trailing 时) to keep spec-to-assertion traceability exact",
+          "notes": "Non-blocking: delivered doc matches the pattern verbatim and semantics are identical; over-strictness only affects future rewordings"
+        }
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-22T21:09:01+08:00",
+      "review_round": 1
+    },
+    "ac10": {
+      "id": "ac10",
+      "anchor": "7b51ff597a9e96c0",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "checks/ac10.sh:29",
+          "message": "WHEN pattern includes trailing「时」not present in the spec bullet (spec.md:63); couples the check to delivered phrasing and would false-fail an equivalent rewording. Consider matching the spec's exact bullet text.",
+          "notes": "Delivered content matches as-is; no functional impact today."
+        },
+        {
+          "criterion": "style",
+          "location": "checks/ac10.sh:5",
+          "message": "Script does not self-anchor to repo root (no cd \"$(dirname \"$0\")/..\"); relies on run_all.sh:4 for cwd anchoring. Standalone invocation from a non-root cwd fails safe (non-zero exit + clear message).",
+          "notes": "Consistent convention across all checks/ac*.sh; style-level only."
+        }
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-22T21:09:01+08:00",
+      "review_round": 1
+    },
+    "ac11": {
+      "id": "ac11",
+      "anchor": "181cfd99abd23d43",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "checks/ac11.sh:36",
+          "message": "Optional hardening: add a pattern asserting the mechanism clause `注入槽只注入 \\`MEMORY.md\\`` (memory-spec.md:104) so the \"不被注入\" half is pinned to its rationale, mirroring how the \"被忽略\" half is cross-checked via the .gitignore template.",
+          "notes": "Non-blocking; scenario coverage is already complete and non-vacuous."
+        }
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-22T21:09:01+08:00",
+      "review_round": 1
+    },
+    "ac12": {
+      "id": "ac12",
+      "anchor": "93a400877ca3d011",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "checks/ac12.sh:38-52",
+          "message": "ac12 pins .gitignore line count (2) and line 2 (local/) but not line 1 (scratch.md); that is covered by checks/ac11.sh:41, so joint coverage satisfies the contract's '不多不少', yet ac12 run in isolation would not detect a wrong line 1. Optionally assert `sed -n '1p' == 'scratch.md'` for self-containedness.",
+          "notes": "not a blocker: scratch.md is ac11's scenario bullet, outside ac12's WHEN/THEN/AND scope"
+        },
+        {
+          "criterion": "style",
+          "location": "checks/ac12.sh:14",
+          "message": "awk anchor `index($0, \"## 5 写入两段\") == 1` matches any line with that prefix (e.g. '## 5 写入两段x'); `$0 == \"## 5 写入两段\"` or an anchored regex would be tighter.",
+          "notes": "cosmetic; current spec has an exact header at memory-spec.md:99"
+        }
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-22T21:09:01+08:00",
+      "review_round": 1
+    },
+    "ac13": {
+      "id": "ac13",
+      "anchor": "a65896267538268a",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "checks/ac13.sh:29-32",
+          "message": "grep -F literal matching could in principle be satisfied by negated or hypothetical phrasing within §5; consider line-anchored patterns if the doc is edited",
+          "notes": "Optional hardening only; current content is correct and assertions are non-vacuous"
+        }
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-22T21:09:01+08:00",
+      "review_round": 1
+    },
+    "ac14": {
+      "id": "ac14",
+      "anchor": "e9e3e7453f2ec28a",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "checks/ac14.sh:36",
+          "message": "Pattern '指令只写在 agent 正文中' diverges from the spec bullet wording '指令只能写在 agent 正文中' (openspec/changes/agent-memory-spec/specs/agent-memory/spec.md:87); a future wording alignment to the spec text would break the check since '只写在' is not a substring of '只能写在'. Consider matching the spec verbatim or accepting either variant.",
+          "notes": "Current delivered text at skills/open-agent-creator/references/memory-spec.md:125 satisfies the check; this is brittleness, not a correctness defect."
+        }
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-22T21:09:01+08:00",
+      "review_round": 1
+    },
+    "ac15": {
+      "id": "ac15",
+      "anchor": "b0889f7974668f75",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "checks/ac15.sh:37-38",
+          "message": "WHEN/THEN require patterns pin exact prose of memory-spec.md §5 that the exit contract does not mandate verbatim; a meaning-preserving rewording would fail the check. Anchoring only the contract-mandated verbatim override sentence would be less brittle.",
+          "notes": "structural profile favors exact anchors; not a blocker"
+        },
+        {
+          "criterion": "style",
+          "location": "checks/ac15.sh:5-6",
+          "message": "FILE/BODY paths are repo-root-relative with no root-detection guard; invoking from another cwd reports a misleading '缺少规范文件' failure (still non-zero, so fail-safe).",
+          "notes": "shared convention across checks/ presumably; not a blocker"
+        }
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-22T21:09:01+08:00",
+      "review_round": 1
+    },
+    "ac16": {
+      "id": "ac16",
+      "anchor": "b60699f91dd91737",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "skills/open-agent-creator/references/memory-spec.md:142",
+          "message": "「: 草稿文件的变化不产生提交」是对前半句的同义重复，仅为满足检查字面串而追加；可合并为一句更自然的表述",
+          "notes": "non-blocking；不影响 ac16 判定"
+        }
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-22T21:09:01+08:00",
+      "review_round": 1
+    },
+    "ac17": {
+      "id": "ac17",
+      "anchor": "067c6558e2663134",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "checks/ac17.sh:25-37",
+          "message": "grep -F literal matching is paraphrase-brittle (e.g. 工作区有 vs 工作区存在 would false-fail) and a negation sentence containing pattern text would false-pass; acceptable for the structural profile but worth knowing wording in memory-spec.md §6 is effectively frozen",
+          "notes": "non-blocking; all patterns verified present and semantically exact in memory-spec.md:135-151"
+        }
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-22T21:09:01+08:00",
+      "review_round": 1
+    },
+    "ac18": {
+      "id": "ac18",
+      "anchor": "0e2811d2cef487a6",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "checks/ac18.sh:26-29",
+          "message": "Full-sentence literal patterns fail on semantics-preserving rewordings of memory-spec.md §7 (e.g. spec.md:109's parenthesized '（以及给了 --message 时的提交）' form vs the checked '，以及...' form); consider punctuation-normalized matching if the doc text may be edited.",
+          "notes": "Deterministic literals are defensible; suggestion only, never a blocker."
+        },
+        {
+          "criterion": "style",
+          "location": "checks/ac18.sh:26",
+          "message": "Pattern 1 requires '`memory.sh sync`' while the Scenario WHEN says '执行同步'; the check is slightly stricter than the scenario wording. Harmless since the delivered doc names the command, but worth noting if the scenario is ever reworded.",
+          "notes": "No action required for ac18 to pass."
+        }
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-22T21:09:01+08:00",
+      "review_round": 1
+    },
+    "ac19": {
+      "id": "ac19",
+      "anchor": "ab7ee253a53db73a",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "checks/ac19.sh:34",
+          "message": "WHEN+THEN 融合为一条长字面量，规范文档的良性改写（如加一个'后'字）会误报失败；可拆成'同步流程完成'与'只打印一条可复制的 push 命令给人执行'两个子串",
+          "notes": "当前最严格、零误报，仅在文档措辞演进时再拆分"
+        }
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-22T21:09:01+08:00",
+      "review_round": 1
+    },
+    "ac20": {
+      "id": "ac20",
+      "anchor": "2670031cec61ec0e",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "checks/ac20.sh:34-36",
+          "message": "Assertions are scoped to H2 §6 but not to the '### 跨设备冲突' subsection; the same sentences appearing anywhere in §6 would satisfy the check. Consider anchoring the require() grep to the subsection block for tighter intent match.",
+          "notes": "Style-level only; matched lines are currently normative bullets under the correct subsection (memory-spec.md:157-160)."
+        }
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-22T21:09:01+08:00",
+      "review_round": 1
+    },
+    "ac21": {
+      "id": "ac21",
+      "anchor": "771362d472338d82",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "checks/ac21.sh:34-35",
+          "message": "Two require literals match anywhere in the extracted §7, not specifically under the '### 初始化未配置远端' subsection (skills/open-agent-creator/references/memory-spec.md:166-169); the normative lines could be misplaced within §7 and still pass",
+          "notes": "Structural profile only requires content presence; tightening to subsection scope would couple the check to heading names — accepted as-is"
+        }
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-22T21:09:01+08:00",
+      "review_round": 1
+    },
+    "ac22": {
+      "id": "ac22",
+      "anchor": "d7b7f71cfa21a60a",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "checks/ac22.sh:24-32",
+          "message": "三处 grep 断言只锚定 §7 整节而非 '### 事后补上远端' 子节，文本若被移动到 §7 其他子节仍会通过",
+          "notes": "可选加固：为子节加 awk 边界；当前契约将本 Scenario 映射到 §7 章节，故不算违规"
+        },
+        {
+          "criterion": "style",
+          "location": "checks/ac22.sh:29",
+          "message": "第 3 个 pattern '补远端不覆盖已有文件' 与第 2 个 pattern 同锚定 memory-spec.md:180 同一行，属冗余锚点",
+          "notes": "冗余但无害，保留或删除均可"
+        }
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-22T21:09:01+08:00",
+      "review_round": 1
+    },
+    "ac23": {
+      "id": "ac23",
+      "anchor": "f4957a7a39ccf40f",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "skills/open-agent-creator/references/memory-spec.md:190",
+          "message": "「记忆根是软链即静默跳过」 is a faithful but interpretive restatement; design constraint 1 explicitly attaches 静默跳过 only to 逃逸路径段. Consider mirroring the per-mechanism wording if exact source alignment is desired.",
+          "notes": "non-blocking; consistent with design 反目标 silent-empty-injection characterization"
+        }
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-22T21:09:01+08:00",
+      "review_round": 1
+    },
+    "ac24": {
+      "id": "ac24",
+      "anchor": "b373566ffba24ca2",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "skills/open-agent-creator/SKILL.md:54",
+          "message": "Summary drops the '工作区有未提交记忆变更' precondition of the --message rule (spec.md:102-105); read strictly, '缺 --message 非零退出' contradicts the clean-workspace zero-exit case. Add a parenthetical '（有未提交记忆变更时）' for precision.",
+          "notes": "Summary-level imprecision only; the authoritative semantics live in references/memory-spec.md and the section is explicitly a summary. Not a blocker."
+        },
+        {
+          "criterion": "style",
+          "location": "checks/ac24.sh:45-55",
+          "message": "Negative checks cover only two known overturned claims ('共享一份'/'共享文件', 'init-contract.md'); a differently-worded contradicting sentence in SKILL.md would pass. Consider documenting this closed set in a comment or extending patterns to other 落选方案 phrasings.",
+          "notes": "Scenario AND bullet is about the overturned old claims specifically; current coverage matches the exit-contract example. Not a blocker."
+        }
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-22T21:09:01+08:00",
+      "review_round": 1
+    },
+    "ac25": {
+      "id": "ac25",
+      "anchor": "01b68dc89bd720b6",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "checks/ac25.sh:39-44",
+          "message": "占位符断言硬编码四个文件；未来新增含跨端路径示例的 .md 只受否定扫描保护，不强制占位符。可改为对任何提及 agent-memory/ 的 .md 断言占位符，或在 review 时人工比对文件清单。",
+          "notes": "当前交付范围内覆盖完整（其余 .md 均无跨端路径示例），非阻塞。"
+        },
+        {
+          "criterion": "style",
+          "location": "checks/ac25.sh:18",
+          "message": "绝对路径检测仅覆盖 /home/、/Users/、~/ 三种模式，与 exit contract 枚举一致；/opt/、C:\\Users\\ 等其它绝对路径形式不检出。若未来跨 OS 分享可扩展模式集。",
+          "notes": "契约明文限定这三种模式，属契约范围边界而非脚本缺陷。"
+        },
+        {
+          "criterion": "style",
+          "location": "openspec/changes/agent-memory-spec/specs/agent-memory/spec.md:45",
+          "message": "「用户级记忆的位置」写作「用户目录下的 agent-memory/<agent>/」，字面可读作 <用户目录>/agent-memory/；交付物与检查用 <用户目录>/.pi/agent/agent-memory/（与设计约束 1、§7 一致）。建议该 Scenario 的裁决对齐措辞。",
+          "notes": "属另一 Scenario（用户级记忆的位置）的措辞问题，ac25 占位符与设计一致，不阻塞本场景。"
+        }
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-22T21:09:01+08:00",
+      "review_round": 1
+    },
+    "ac26": {
+      "id": "ac26",
+      "anchor": "76ccaa3e1e2a4b04",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "checks/ac26.sh:28-29",
+          "message": "Field literals matched with unanchored grep -F inside frontmatter; anchor to '^memory:' / '^targets:' so a commented-out example line can never satisfy the assertion.",
+          "notes": "Current delivered file is safe: agent.example.md:7 comment contains only 'targets: [pi]', which cannot match the required literal."
+        },
+        {
+          "criterion": "style",
+          "location": "checks/ac26.sh:11-16",
+          "message": "awk frontmatter extraction does not verify a closing '---' fence exists; a malformed file would widen the match scope to the whole body. Optionally fail when no closing fence is found.",
+          "notes": "agent.example.md:9 has the closing fence, so no current impact."
+        },
+        {
+          "criterion": "style",
+          "location": "checks/ac26.sh:44-47",
+          "message": "'permission: bash' absence is checked over the whole file while the spec bullet says '字段' (frontmatter field); scanning only the frontmatter block would match the wording and avoid false positives on prose.",
+          "notes": "Stricter-than-spec direction; harmless today."
+        },
+        {
+          "criterion": "style",
+          "location": "checks/ac26.sh:32-37",
+          "message": "name/description/model assertions go beyond the Scenario bullets (they serve '可直接加载' and contract:49); fine as strictness, but note they can fail this scenario check for out-of-scenario reasons.",
+          "notes": "Intentional strictness consistent with '可用的 canonical 样例'."
+        }
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-22T21:09:01+08:00",
+      "review_round": 1
+    },
+    "ac27": {
+      "id": "ac27",
+      "anchor": "a6b9ad70d02f2059",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "checks/ac27.sh:25-30",
+          "message": "表头列检查用子串匹配，'pi' 可被 'mapping' 等无关词满足；改为对首个表格行按单元格精确匹配 pi/Claude Code/OpenCode/证据等级",
+          "notes": "假通过窗口窄（需表头恰含 pi 子串且无真列），当前交付表头正确"
+        },
+        {
+          "criterion": "style",
+          "location": "checks/ac27.sh:56-88",
+          "message": "仅 memory/tools/targets 被钉为未验证；建议追加断言：任何含未验证单元格的行其证据等级必须=未验证（即 three-end-matrix.md:9 的整行最低档规则），堵住其余行虚标本机实测的假通过",
+          "notes": "关闭 AND bullet 量词缺口；当前 9 行全为未验证，无假失败风险"
+        },
+        {
+          "criterion": "style",
+          "location": "checks/ac27.sh:57-88",
+          "message": "memory/tools/targets 无条件要求 未验证，而设计约束 6-8 允许'补上本机实测记录'后升级（design doc:44-46）；未来补证据会假失败，建议注释说明或参数化该逃生口",
+          "notes": "偏严方向，不会产生假通过"
+        },
+        {
+          "criterion": "style",
+          "location": "skills/open-agent-creator/references/three-end-matrix.md:23",
+          "message": "targets 行 pi 单元格'渲染产物剥掉'措辞含混：pi 渲染产物是 canonical 的软链（design §5）保留 targets:，剥掉仅适用于 Claude（未知 key 丢弃）与 OpenCode 产物；建议改为'Claude/OpenCode 渲染产物剥掉'",
+          "notes": "非内容错误：同行已正确写明 pi 静默忽略，行证据=未验证无虚标"
+        }
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-22T21:09:01+08:00",
+      "review_round": 1
+    },
+    "ac28": {
+      "id": "ac28",
+      "anchor": "1e28e49a19c87f3b",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "checks/ac28.sh:64",
+          "message": "Evidence cell is taken as $(NF-1), implicitly assuming 证据等级 is the last column; the header check only requires the column to exist somewhere. Locate the column index from the header row instead.",
+          "notes": "Latent robustness gap; delivered file has 证据等级 last in both tables, so no current mis-verification."
+        },
+        {
+          "criterion": "style",
+          "location": "checks/ac28.sh:97-98",
+          "message": "Tool-name presence grep runs over the whole section, so a backticked name in the OpenCode column or prose could satisfy it without the canonical/pi column containing it. Restrict the grep to the first column if per-column placement matters.",
+          "notes": "Scenario bullets are covered regardless; this hardens the contract's 必含行 requirement (design.md:213)."
+        },
+        {
+          "criterion": "style",
+          "location": "checks/ac28.sh:44",
+          "message": "header=\"$(grep -E '^\\|' <<<\"$section\" | head -1)\" under set -euo pipefail aborts with exit 1 but no FAIL message when a section has no table rows; add || true and rely on the explicit rows/header checks for diagnostics.",
+          "notes": "Exit-code hygiene contract still satisfied; cosmetic diagnostic gap."
+        }
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-22T21:09:01+08:00",
+      "review_round": 1
+    },
+    "ac29": {
+      "id": "ac29",
+      "anchor": "577a5f3ad7e4f4d3",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "checks/ac29.sh:16",
+          "message": "section_of matches headings by prefix (index($0,heading)==1), so a longer heading like '## 记忆写入纪律' would be captured as '## 记忆写入'; anchor to exact heading lines for robustness",
+          "notes": "No impact on current file; pure future-proofing"
+        },
+        {
+          "criterion": "style",
+          "location": "skills/open-agent-creator/templates/agent/memory-body.md:13",
+          "message": "'先做三问判定' enumerates only two questions (换机器/换仓库) producing three outcomes; reference names it 三级判定决策树 (memory-spec.md:5-10) and SKILL.md:37 repeats '判定三问' with the same two questions — harmonize terminology (e.g. 三级判定) across body/SKILL/spec wording",
+          "notes": "Contract-mandated wording ('三问 + 四行校验', exit-contract.md:48), so delivered content is compliant; cross-artifact naming quirk predates this scenario"
+        }
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-22T21:09:01+08:00",
+      "review_round": 1
+    }
+  },
+  "blockers": [],
+  "overall_verdict": "awaiting-verify"
+}

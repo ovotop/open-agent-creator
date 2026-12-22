@@ -1,0 +1,24 @@
+[
+  {
+    "schema_version": 1,
+    "change_name": "agent-memory-spec",
+    "stage": "verify",
+    "tier": "M",
+    "oracle_available": true,
+    "gate_policy": "deterministic-plus-oracle",
+    "degraded_reason": null,
+    "requires_human": false,
+    "recorded_at": "2026-12-22T13:09:20+00:00"
+  },
+  {
+    "schema_version": 1,
+    "change_name": "agent-memory-spec",
+    "stage": "archive",
+    "tier": "M",
+    "oracle_available": true,
+    "gate_policy": "deterministic-plus-oracle",
+    "degraded_reason": null,
+    "requires_human": false,
+    "recorded_at": "2026-12-22T13:09:48+00:00"
+  }
+]

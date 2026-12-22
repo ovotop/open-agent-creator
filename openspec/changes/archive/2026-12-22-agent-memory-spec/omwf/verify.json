@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "change_name": "agent-memory-spec",
+  "mode": "openspec-path",
+  "tier": "M",
+  "gate_policy": "deterministic-plus-oracle",
+  "oracle_available": true,
+  "degraded_reason": null,
+  "requires_human": false,
+  "auto_archive": true,
+  "oracle_review": "required",
+  "archive_final_package": "required",
+  "w2": {
+    "test_green": {
+      "passed": true,
+      "command": "bash checks/run_all.sh",
+      "output_excerpt": "PASS: ac5 落层后的自洽校验 -> §2 四行校验表齐备且不自洽时拆成两条而不是改判\nPASS: ac6 项目级记忆的位置 -> §3 给出项目仓库内路径并写明跟踪=共享、忽略=仅本地\nPASS: ac7 用户级记忆的位置 -> §3 给出用户目录路径、独立 git clone 与远端只在该 clone 配置\nPASS: ac8 项目根的解析 -> §4 写明向上查找到 home 为止、退回 git 根、worktree 映射且禁用 git toplevel\nPASS: ac9 注入的用户级记忆缺失 -> §3 写明唯一注入槽指向项目级、项目级缺失时注入为空且正文仍指示读用户级\n"
+    },
+    "coverage": {
+      "passed": true,
+      "gaps": []
+    },
+    "mapping": {
+      "passed": true,
+      "gaps": []
+    },
+    "oracle_gate": {
+      "passed": true
+    }
+  },
+  "disposition": "pass",
+  "halt": false,
+  "checked_at": "2026-12-22T21:09:20+08:00"
+}
