@@ -1,0 +1,891 @@
+{
+  "version": 1,
+  "change_name": "agent-memory-tooling",
+  "scenarios": {
+    "ac1": {
+      "id": "ac1",
+      "anchor": "b670387248749d79",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "tests/test_ac1.sh:8",
+          "message": "为 '独立 git 工作副本' 增加顶层归属断言：`[ \"$(git -C \"$dir\" rev-parse --show-toplevel)\" = \"$(realpath \"$dir\")\" ]`，防止未来实现把记忆目录挂在父仓库 worktree 下时测试仍绿（当前 rev-parse --is-inside-work-tree 两种情况都通过）。",
+          "notes": "当前实现用 git init 建独立仓库，行为正确；此为测试更强的不变式锁定，非缺陷。"
+        },
+        {
+          "criterion": "style",
+          "location": "skills/open-agent-creator/scripts/memory.sh:102",
+          "message": "`--agent` 名称未做路径分段校验，`--agent ../../x` 会拼出 `$HOME/.pi/agent/agent-memory/../../x` 逃逸出记忆根目录。建议拒绝含 `/`、`..`、前导 `.` 的 agent 名（usage/die）。",
+          "notes": "调用方与运行者同为本机用户，无权限边界跨越，故不构成 security blocker；属防御性加固建议。"
+        }
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-24T23:30:17+08:00",
+      "review_round": 1
+    },
+    "ac2": {
+      "id": "ac2",
+      "anchor": "aebf54381325fb45",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "tests/test_ac2.sh:14-16",
+          "message": "The test covers both THEN clauses (clone into user path via MEMORY.md presence, origin URL via get-url), but it could additionally assert the cloned history matches the remote (e.g. `git -C \"$dir\" rev-parse HEAD` equals remote HEAD) to rule out a partial copy.",
+          "notes": "Coverage is already truthful; this is a hardening idea only."
+        },
+        {
+          "criterion": "style",
+          "location": "skills/open-agent-creator/scripts/memory.sh:290",
+          "message": "`git clone -q \"$remote\" \"$dir\" >/dev/null 2>&1` discards git's own diagnostics; the die() message says which remote failed but not why (auth, path, etc.). Consider capturing stderr and appending it to the error output.",
+          "notes": "Error handling is still correct (exit 2 with a message); this only affects debuggability."
+        },
+        {
+          "criterion": "style",
+          "location": "skills/open-agent-creator/scripts/memory.sh:288",
+          "message": "`[ ! -e \"$dir\" ]` treats a dangling symlink at the target path as 'not existing', after which `git clone` would fail because the path exists. A `[ -L \"$dir\" ]` guard would make the fresh-init precondition exact.",
+          "notes": "Edge case only; does not affect ac2's scenario path where the target does not exist at all."
+        }
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-24T23:30:17+08:00",
+      "review_round": 1
+    },
+    "ac3": {
+      "id": "ac3",
+      "anchor": "d7b7f71cfa21a60a",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "tests/test_ac3.sh:20-22",
+          "message": "AND clause requires all of MEMORY.md/notes/*scratch.md preserved as-is; the test byte-compares MEMORY.md but only checks existence of notes/example.md and scratch.md. Snapshot and compare their contents too (e.g. pre-captured strings) so an overwrite-with-content regression is caught.",
+          "notes": "Current implementation never touches these files on re-init (memory.sh:285-314 only runs git init/remote/fetch), so this is a test-hardening suggestion, not an AC violation."
+        },
+        {
+          "criterion": "style",
+          "location": "tests/test_ac3.sh:19",
+          "message": "The fetch assertion hardcodes origin/main. tests/lib.sh:89-94 make_remote_repo falls back to `git init -q` without `-b main` on older git, where the default branch may be master and the test would fail spuriously. Verify a remote-tracking ref generically, e.g. `git -C \"$dir\" show-ref refs/remotes/origin/` non-empty, or assert the fetched commit via rev-parse against the remote's HEAD.",
+          "notes": "Passes in the current environment (git supports -b main), so portability hardening only."
+        }
+      ],
+      "oracle_block_count": 1,
+      "reviewed_at": "2026-12-24T23:39:00+08:00",
+      "review_round": 2
+    },
+    "ac4": {
+      "id": "ac4",
+      "anchor": "00d8e45ccba69596",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "tests/test_ac4.sh:34-41",
+          "message": "The mutation-resistance of the URL-change fetch assertion depends on remote2's HEAD differing from remote1's. Consider asserting the two remote tips differ before the URL-change block so the discrimination property is explicit and survives future test edits.",
+          "notes": "Defensive hardening only; current content (# r1 vs # r2) already guarantees distinct hashes."
+        }
+      ],
+      "oracle_block_count": 3,
+      "reviewed_at": "2026-12-24T23:44:44+08:00",
+      "review_round": 4
+    },
+    "ac5": {
+      "id": "ac5",
+      "anchor": "8a17203b9991571e",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "tests/test_ac5.sh:15",
+          "message": "The --local run (beta) never asserts that <proj>/.pi/agent-memory/beta/ was created; assert_file only covers alpha. The THEN '只建立 <项目>/.pi/agent-memory/<name>/' technically applies to both invocations; one extra assert_file would close the gap.",
+          "notes": "Coverage completeness only; the clause is already proven by the alpha run, so not a blocker."
+        },
+        {
+          "criterion": "style",
+          "location": "skills/open-agent-creator/scripts/memory.sh:333-337",
+          "message": "If the project .gitignore uses CRLF line endings, an existing CRLF-terminated entry will not match grep -Fqx and a duplicate entry is appended on re-run. Consider normalizing or matching with optional \\r.",
+          "notes": "Edge case; POSIX-style repos are unaffected and re-running is idempotent for LF files."
+        }
+      ],
+      "oracle_block_count": 1,
+      "reviewed_at": "2026-12-24T23:39:00+08:00",
+      "review_round": 2
+    },
+    "ac6": {
+      "id": "ac6",
+      "anchor": "7e1c7050f624b3cd",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "tests/test_ac6.sh:19-25",
+          "message": "case (c) 只有一个 git 根，'最近 git 根' 的排序无判别力：一个 'git 回退循环不提前返回、取最高 .git' 的变体会把嵌套仓（如 submodule）解析到外层仓，却仍能通过全部 7 例。建议加一例外层+内层嵌套 git 根、无标记，断言落内层、不落外层。",
+          "notes": "与前三轮 non-discrimination 同类的更窄残余；当前实现 memory.sh:40-49 在第一个 .git 即 return，行为正确，故不构成 blocker。"
+        },
+        {
+          "criterion": "style",
+          "location": "tests/test_ac6.sh:51-65",
+          "message": "(f)/(g) 分别覆盖 '.agents 命中' 与 '.pi 嵌套取最近'，但没有混合夹具（近处 .agents、远处 .pi）。'先全路径找 .pi、找不到才认 .agents' 的两遍扫描变体违反 '最近含…或 .agents'（最近性优先于标记类型），却能通过全部用例。建议加一例近 .agents + 远 .pi，断言取近者。",
+          "notes": "需两类标记判别力同时成立才暴露；属测试加固建议。"
+        },
+        {
+          "criterion": "style",
+          "location": "tests/test_ac6.sh:5-9",
+          "message": "case (a) 只断言 rc 2，可补 assert_no_file \"$TMP/.pi/agent-memory/alpha\" 与 \"$HOME/.pi/agent-memory/alpha\"，把 '报错时不写任何记忆目录' 也钉死（当前实现 memory.sh cmd_init 先解析根再 mkdir，行为正确）。",
+          "notes": "弱加固；rc 2 断言已拦截 home 候选与越界两个变体。"
+        }
+      ],
+      "oracle_block_count": 3,
+      "reviewed_at": "2026-12-24T23:44:44+08:00",
+      "review_round": 4
+    },
+    "ac7": {
+      "id": "ac7",
+      "anchor": "1a78ebf2c859b1fa",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "tests/test_ac7.sh:8-16",
+          "message": "THEN 中的“报用法错误”未被断言：只验证了退出码 2，未验证 stderr 输出了用法/组合错误信息。建议加 assert_contains \"$ERR\" \"only valid with\"（或至少 \"error:\"），防止实现静默退出 2 而不报原因。",
+          "notes": "退出码 2 在契约中即代表 usage/environment error（memory.sh:3），且实现 die() 必打 stderr（memory.sh:6），故属加强断言而非覆盖缺口。"
+        },
+        {
+          "criterion": "style",
+          "location": "tests/test_ac7.sh:6-7",
+          "message": "mkdir + git init \"$TMP/proj\" 是多余夹具：--project-root 配 --scope user 在 memory.sh:262 参数校验阶段即被拒，resolve_project_root 根本不会执行，git 仓库不参与断言。可删除以降低测试噪音。",
+          "notes": "冗余无害，不影响判定。"
+        }
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-24T23:30:17+08:00",
+      "review_round": 1
+    },
+    "ac8": {
+      "id": "ac8",
+      "anchor": "3c0f9d65e3264905",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "skills/open-agent-creator/scripts/memory.sh:434",
+          "message": "git add guard is asymmetric: 'git add -A -- MEMORY.md' is unguarded and dies with 'fatal: pathspec ... did not match' if MEMORY.md is absent from index and worktree while only notes/* is dirty (lint passes such a repo since all MEMORY.md rules are [ -f ]-guarded at memory.sh:163-227). Same failure class as the just-fixed notes pathspec.",
+          "notes": "Trigger requires a repo without MEMORY.md, which is outside the design layout (design.md lists MEMORY.md as core), so not an AC violation. Guard it symmetrically, e.g. [ -f \"$dir/MEMORY.md\" ] || git -C \"$dir\" ls-files --error-unmatch MEMORY.md before adding, or stage with existence checks for both pathspecs."
+        },
+        {
+          "criterion": "style",
+          "location": "tests/test_ac8.sh:14-24",
+          "message": "No regression test covers the exact prior-blocker-2 trigger: a memory repo without notes/ whose only change is in MEMORY.md. test_ac8 uses write_good_memory (tests/lib.sh:49-58) which always creates notes/, so the fixed '[ -e \"$dir/notes\" ]' branch (memory.sh:435-437) is never exercised with notes/ absent.",
+          "notes": "Add a case (in test_ac8.sh or test_ac11.sh) that rm -rf's notes/ before sync to lock the fix."
+        },
+        {
+          "criterion": "style",
+          "location": "tests/test_ac8.sh:26",
+          "message": "assert_contains \"$OUT\" \"alpha\" is trivially satisfied by the header line 'memory.sh: sync --scope user --agent alpha -> $dir' (memory.sh:363), not specifically by the printed push command. If the intent is to pin the push line, assert the full 'push command (not executed):' line or its agent-bearing context.",
+          "notes": "Weak assertion only; the THEN's push-printing requirement is already verified by 'push origin' at tests/test_ac8.sh:25."
+        }
+      ],
+      "oracle_block_count": 1,
+      "reviewed_at": "2026-12-24T23:39:00+08:00",
+      "review_round": 2
+    },
+    "ac9": {
+      "id": "ac9",
+      "anchor": "f32f7e060af4a1a8",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "tests/test_ac9.sh:12,21",
+          "message": "Optionally guard the ref assertions with a non-empty check (e.g. fail if origin_before is empty) so a main/master mismatch in older-git environments cannot make the '不执行 pull' assertion vacuously true.",
+          "notes": "Portability nit only; make_remote_repo already targets main via git init -b main."
+        },
+        {
+          "criterion": "style",
+          "location": "tests/test_ac9.sh:19-20",
+          "message": "Optionally also assert the worktree is still dirty after the abort (the appended MEMORY.md line remains uncommitted), documenting that the early exit preserves user state — the contract's '不丢内容' spirit, though not an ac9 bullet.",
+          "notes": ""
+        }
+      ],
+      "oracle_block_count": 1,
+      "reviewed_at": "2026-12-24T23:39:00+08:00",
+      "review_round": 2
+    },
+    "ac10": {
+      "id": "ac10",
+      "anchor": "66592eafe3d04f36",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "tests/test_ac10.sh:14",
+          "message": "The WHEN precondition (clean worktree) is only established by fixture (fresh clone of a committed remote), never explicitly asserted. Adding `assert_contains \"$(git -C \"$dir\" status --porcelain -- MEMORY.md notes)\" \"\"`-style check (or `[ -z ... ]`) before sync would make the precondition self-evident to readers.",
+          "notes": "Not a real gap in practice: if the worktree were dirty without --message, sync would exit 2 and assert_rc 0 at tests/test_ac10.sh:13 would fail, so the precondition is implicitly enforced."
+        },
+        {
+          "criterion": "style",
+          "location": "tests/test_ac10.sh:16",
+          "message": "assert_contains \"$OUT\" \"push origin\" only checks the printed text; the scenario intent ('print push command') would be stronger if the test also verified the push was not executed, e.g. head_count of the remote unchanged or a `assert_not_contains` on a fetched marker. Optional, since ac10's AND bullet only requires printing.",
+          "notes": "The 'not executed' assertion belongs to the '有未提交变更且给了提交信息' scenario; ac10 only demands the print."
+        },
+        {
+          "criterion": "style",
+          "location": "skills/open-agent-creator/scripts/memory.sh:399-401",
+          "message": "lint_dir is invoked twice on failure (once silenced to /dev/null, once to stderr with || true). A single capture into a variable and conditional re-print would be clearer and avoids double lint execution.",
+          "notes": "Behavior is correct (exit 1 with lint output on stderr); purely readability."
+        }
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-24T23:30:17+08:00",
+      "review_round": 1
+    },
+    "ac11": {
+      "id": "ac11",
+      "anchor": "a718200234ffbab4",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "tests/test_ac11.sh:15",
+          "message": "「跳过 pull」只被间接覆盖：local-only 报文本身含 \"pull and push skipped\"，但断言仅匹配 \"local-only\" 子串。加一条 assert_contains \"$OUT\" \"pull and push skipped\" 可把 skip-pull 语义直接锁在输出上（注意不能用 assert_not_contains \"pull\"，因为报文里就有该词）。",
+          "notes": "当前通过 else 分支唯一性间接成立（memory.sh:409-412），非 blocker。"
+        },
+        {
+          "criterion": "style",
+          "location": "skills/open-agent-creator/scripts/memory.sh:396-398",
+          "message": "lint 失败路径把 lint_dir 跑了两遍（第一遍静默探测、第二遍打印）。lint 是纯读取、结果确定，功能无碍，但可捕获首次输出到临时变量一次运行复用，减少重复扫描。",
+          "notes": ""
+        },
+        {
+          "criterion": "style",
+          "location": "skills/open-agent-creator/scripts/memory.sh:102",
+          "message": "user_mem_dir 直接把 --agent 拼进路径，未校验含 \"../\" 或斜杠的 agent 名（如 --agent ../../x 会把 sync 操作指向任意目录）。CLI 参数来自同权限用户，不构成信任边界穿越，属防御性加固建议：init/sync/lint 入口拒绝非 [A-Za-z0-9_-]+ 的 agent 名。",
+          "notes": "spec 未要求名称校验，故非 spec violation；纯纵深防御。"
+        }
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-24T23:30:17+08:00",
+      "review_round": 1
+    },
+    "ac12": {
+      "id": "ac12",
+      "anchor": "65bb0962e7d9cf6c",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "tests/test_ac12.sh:6",
+          "message": "Assert 'error:' (or the exact rejection message) in addition to 'scope' to distinguish a usage-error report from arbitrary stderr text mentioning scope",
+          "notes": "Looseness is theoretical; prior silent-exit-2 hole is already closed by the current assertion. Optional hardening only."
+        }
+      ],
+      "oracle_block_count": 1,
+      "reviewed_at": "2026-12-24T23:39:00+08:00",
+      "review_round": 2
+    },
+    "ac13": {
+      "id": "ac13",
+      "anchor": "fa9c873a156bb961",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "tests/test_ac13.sh:18-21",
+          "message": "head_count equality is coincidental (before=3 and during-conflict after=3 in this fixture). It does catch any new commit (would be 4+) but conflates 'no commit produced' with 'rebase never completed'. Consider also asserting `git -C \"$dir\" rev-parse HEAD` is unchanged or that no `mem(alpha): 合并` commit exists.",
+          "notes": "Non-blocking; the disjunction at lines 34-36 plus assert_rc 2 already make the no-commit claim substantially covered."
+        },
+        {
+          "criterion": "style",
+          "location": "skills/open-agent-creator/scripts/memory.sh:415-416",
+          "message": "The fallback prints the entire `git stash list` as the location of the uncommitted changes, which may include stale unrelated entries. Prefer identifying the specific autostash entry (e.g. `stash@{n}` whose message says 'autostash') or printing only the top entry.",
+          "notes": "Not reached in ac13 (the rebase-merge/autostash file path wins); relevant for the ac14 autostash-restore-conflict path."
+        },
+        {
+          "criterion": "style",
+          "location": "skills/open-agent-creator/scripts/memory.sh:388-400",
+          "message": "The unmerged-file/status predicate is duplicated verbatim at 389-392 and 397-400; extract a small helper to avoid the two copies drifting apart.",
+          "notes": ""
+        }
+      ],
+      "oracle_block_count": 1,
+      "reviewed_at": "2026-12-24T23:39:00+08:00",
+      "review_round": 2
+    },
+    "ac14": {
+      "id": "ac14",
+      "anchor": "bf953551ddb71ecc",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "tests/test_ac14.sh:15",
+          "message": "Dead variable: `before=$(head_count \"$dir\")` is never used. Compare it with a post-sync count to directly assert '不产生提交' (catches commits with any message, not just ones containing 尝试合并).",
+          "notes": "Message-grep at line 18 is a real assertion for the deterministic commit message, so this is hardening, not a coverage gap."
+        },
+        {
+          "criterion": "style",
+          "location": "tests/test_ac14.sh:11-14",
+          "message": "WHEN bullet 'rebase 成功' is satisfied only implicitly (clone with zero local commits => fast-forward). Assert `git -C \"$dir\" log --pretty=%s | grep -q 'remote change'` to prove the rebase/merge phase completed before the autostash conflict, pinning ac14 apart from ac13's rebase-conflict path.",
+          "notes": "If the fixture later adds local commits, this test could drift onto the ac13 path and still pass all current assertions."
+        },
+        {
+          "criterion": "style",
+          "location": "tests/test_ac14.sh:21-23",
+          "message": "'不丢内容' is only implied by the `^UU` state; `assert_contains \"$ERR\" 'stash'` passes even when the implementation prints 'kept in git stash: <empty>'. Assert `git -C \"$dir\" stash list` is non-empty and/or `git stash show -p` contains 'dirty local content'.",
+          "notes": "Implementation does retain the autostash on apply conflict (memory.sh:388-391 prints the list), so behavior is compliant; only the assertion is soft."
+        },
+        {
+          "criterion": "code_quality",
+          "location": "skills/open-agent-creator/scripts/memory.sh:373-377",
+          "message": "Pull output is discarded (`>/dev/null 2>&1`), so the underlying git failure reason never reaches the operator; consider capturing stderr and echoing it alongside the generic abort message.",
+          "notes": "Non-blocking for ac14: the abort path itself is correct."
+        },
+        {
+          "criterion": "code_quality",
+          "location": "skills/open-agent-creator/scripts/memory.sh:390-391",
+          "message": "Shared abort message claims 'uncommitted changes kept in git stash: %s' with `${stash_list:-<empty>}`. Accurate for autostash-apply conflict (ac14), but in the mid-rebase-conflict flavor the autostash lives in .git/rebase-merge/autostash and `git stash list` shows <empty>, producing a self-contradictory message.",
+          "notes": "Cross-scenario observation (affects ac13's path); flag when adjudicating that scenario."
+        }
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-24T23:30:17+08:00",
+      "review_round": 1
+    },
+    "ac15": {
+      "id": "ac15",
+      "anchor": "4e822096f59cce9e",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "skills/open-agent-creator/scripts/memory.sh:188",
+          "message": "Regex requires '~' + name + '/' so a bare '~alice' (user-home shorthand with no slash) is not flagged, while the spec says '以 ~ 开头的路径'. Deliberate tradeoff: a looser '~[A-Za-z][A-Za-z0-9._-]*' alternative would also catch '~5' approximation noise in CJK prose. If the strict reading is intended, add '~alice' to the test loop and extend the second regex alternative; otherwise document the '~/-only' boundary in design §7.",
+          "notes": "Edge case; the dominant '~/...' forms are covered by tests/test_ac15.sh:7. Not a blocker because spec wording ('用户目录缩写') and the false-positive cost make the current boundary defensible."
+        },
+        {
+          "criterion": "style",
+          "location": "tests/test_ac15.sh:13",
+          "message": "assert_contains \"$OUT\" \"1:\" only checks the bare '1:' substring; an unrelated message containing '1:' would also pass. Asserting the full prefix 'lint violation: 1: absolute path' would tie the assertion to the contract's per-category reporting ('逐类违规时报错', exit-contract line 45) more tightly.",
+          "notes": "In practice write_good_memory isolates other categories, so discrimination is adequate today."
+        },
+        {
+          "criterion": "style",
+          "location": "tests/test_ac15.sh:28",
+          "message": "The implementation strips 'scheme://...' URLs before scanning (memory.sh:187), but no test asserts that a URL like 'https://example.com/a/b' stays rc 0. Adding one negative case would lock in that non-goal.",
+          "notes": ""
+        }
+      ],
+      "oracle_block_count": 2,
+      "reviewed_at": "2026-12-24T23:41:52+08:00",
+      "review_round": 3
+    },
+    "ac16": {
+      "id": "ac16",
+      "anchor": "3ce4401c0583f155",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "tests/test_ac16.sh:12",
+          "message": "断言 `\"2:\"` 是对违规编号的子串匹配，弱于断言语义内容；改断言 `\"2: MEMORY.md starts with ---\"` 或至少 `\"starts with ---\"`。",
+          "notes": "`assert_contains` 是子串匹配（tests/lib.sh:27-31），未来若出现 `12:` 等消息或路径含 `2:` 会产生假阳性；同时裸 `2:` 把测试耦合到实现内部编号而非 Scenario 的语义（'该违规'）。"
+        },
+        {
+          "criterion": "style",
+          "location": "tests/test_ac16.sh:9-10",
+          "message": "夹具首行即 `---`，未区分 WHEN 的 '首个非空行' 语义；建议补充一个前有空行再 `---` 的变体（或把夹具改为前置空行）。",
+          "notes": "当前夹具下，'仅查第一行'（如 `head -1`）甚至 '任一行是 ---'、'最后一行是 ---'（本夹具第 3 行也是 `---`）的错误实现都能通过测试；而规范（specs/agent-memory/spec.md:97、tasks.md:19）明确写 '首个非空行'。实现本身正确（memory.sh:197 的 `awk 'NF {print; exit}'`），但测试无法在回归时守住该语义。"
+        }
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-24T23:30:17+08:00",
+      "review_round": 1
+    },
+    "ac17": {
+      "id": "ac17",
+      "anchor": "eedc4990d21034c0",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "tests/test_ac17.sh:14",
+          "message": "断言 `\"3:\"` 是宽松子串匹配，可被无关输出（未来新增第 13 类检查、时间戳、路径中含 '3:'）满足。建议改为 `\"3: MEMORY.md exceeds\"` 以锁定违规类别。",
+          "notes": "当前 8 类标记为 '1:'..'8:'，其他违规行与消息体（如 lines=206）均不含 '3:'，现况下匹配唯一；仅是健壮性偏好，非阻断。"
+        },
+        {
+          "criterion": "style",
+          "location": "tests/test_ac17.sh:9-23",
+          "message": "建议补一个边界负向用例：恰好 200 行且 ≤16384 字节 → rc 0 且输出不含 '3:'。这既钉住 spec 的『超过』=严格大于语义（实现 memory.sh:204 用 -gt），也防止 check 3 无条件触发时本测试单独看仍然通过。",
+          "notes": "合规零退出已由其他场景测试覆盖（如 tests/test_ac20.sh:23-25、test_ac18.sh:17-18），故不算覆盖率失真；此处仅为单场景测试强度建议。"
+        }
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-24T23:30:17+08:00",
+      "review_round": 1
+    },
+    "ac18": {
+      "id": "ac18",
+      "anchor": "fe540f494b682c57",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "code_quality",
+          "location": "skills/open-agent-creator/scripts/memory.sh:223-224",
+          "message": "check 4 uses line-anchored regexes instead of gitignore matching semantics, so it disagrees with the spec's '未覆盖' condition for non-canonical patterns: root-anchored `/scratch.md` / `/local/` (which do cover the root-level entries per design §2) and globs like `scratch*` or whitelist-style `.gitignore` (`*`, `!MEMORY.md`, ...) are flagged as violations (false positive); conversely `scratch.md` followed by `!scratch.md` re-inclusion is accepted as covered although scratch.md is NOT ignored (false negative), silently breaking the 'scratch 入库前被 ignore' invariant from design §3.",
+          "notes": "Non-blocking: the spec/design never formalize .gitignore pattern semantics (design §7-4 only says '未覆盖这两项', the template templates/agent/.gitignore is the canonical `scratch.md`/`local/` pair, and the change is scoped to an 8-class minimal trigger set), and all canonical forms are handled correctly. If exact semantics are wanted, replace the two greps with `git -C \"$dir\" check-ignore -q -- scratch.md local/` (each separately), falling back to the regex only when the dir is not a git work tree."
+        },
+        {
+          "criterion": "spec_compliance",
+          "location": "tests/test_ac18.sh:11-15",
+          "message": "The disjunct 'scratch.md 未覆盖但 local/ 已覆盖' is never instantiated: case 2 exercises only the `local/ not ignored` branch (memory.sh:224), and the missing-file case emits the combined `4: .gitignore missing` message (memory.sh:221), so the `scratch.md not ignored by .gitignore` branch (memory.sh:223) is never triggered. Add a case with only `local/` in .gitignore expecting rc 1 + the scratch-specific message.",
+          "notes": "Non-blocking: the scenario has a single OR-WHEN and a single THEN; the WHEN is instantiated in two states (both uncovered, one uncovered) and the THEN is asserted in each, with the compliant negation also asserted (rc 0), so the bullets as written are covered. The gap is branch granularity inside check 4, not scenario coverage."
+        },
+        {
+          "criterion": "style",
+          "location": "tests/test_ac18.sh:14",
+          "message": "`assert_contains \"$OUT\" \"4:\"` matches any output containing the loose substring `4:` and cannot distinguish which check-4 sub-message fired (e.g. a swapped scratch/local logic would still pass case 2). Asserting the full sub-message (`4: local/ not ignored by .gitignore`) or at least `4: ` with the expected reason would pin the assertion.",
+          "notes": "Verified the string is not accidentally satisfied elsewhere: run_cmd captures stdout only for OUT (tests/lib.sh:19-25), lint violations print to stdout via v() (memory.sh:128), and cmd_lint emits no other output (memory.sh:416-445), so `4:` can only come from the check-4 violation line today."
+        }
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-24T23:30:17+08:00",
+      "review_round": 1
+    },
+    "ac19": {
+      "id": "ac19",
+      "anchor": "6b2049841dfd0c0c",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "tests/test_ac19.sh:12",
+          "message": "Assertion '5:' is weaker than it could be; assert the full violation marker '5: directive sentence' so the test pins the specific class-5 report rather than any '5:' substring.",
+          "notes": "Currently deterministic (grep -n output discarded, fixture yields only class 5), so not a blocker; tightening guards against future message-format collisions."
+        }
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-24T23:30:17+08:00",
+      "review_round": 1
+    },
+    "ac20": {
+      "id": "ac20",
+      "anchor": "cd61d970050c2bd6",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "tests/test_ac20.sh:12",
+          "message": "assert_contains \"$OUT\" \"6:\" is a weak token that would also match any '6:' substring; assert the message body 'suspected secret' (as emitted at memory.sh:239) to tie the assertion to this violation class.",
+          "notes": "Same at tests/test_ac20.sh:18 and :23."
+        },
+        {
+          "criterion": "style",
+          "location": "tests/test_ac20.sh:20",
+          "message": "notes/* coverage uses only the pointer-referenced notes/example.md. The spec's 疑似密钥 scenario says plain 'notes/*' (deliberately distinct from 绝对路径's '被指针引用的 notes/*'); add a case with a secret in an unreferenced notes file to pin wholesale scanning. Also consider one 'api_key' or 'apikey' fixture to cover the remaining branches of 'api[_-]?key'.",
+          "notes": "Implementation scans all notes files via find at memory.sh:232-236, so behavior is likely correct; the test just does not prove it."
+        },
+        {
+          "criterion": "style",
+          "location": "skills/open-agent-creator/scripts/memory.sh:233-238",
+          "message": "Two deliberate-decision points: (1) secret scanning restricts to notes/*.md via find -name '*.md' while the WHEN literally says 'notes/*' — non-.md notes escape the check; (2) grep -i applies case-insensitivity to AKIA / PRIVATE KEY / sk- too, while （大小写不敏感） grammatically attaches only to the password/secret/token/api[_-]?key clause. Either narrow the flag scope or note the intentional strictness in design.md (as done for 软链 scenario).",
+          "notes": "Over-matching is safe-side for a secret lint; under-scanning non-.md notes is the direction that matters."
+        }
+      ],
+      "oracle_block_count": 1,
+      "reviewed_at": "2026-12-24T23:39:00+08:00",
+      "review_round": 2
+    },
+    "ac21": {
+      "id": "ac21",
+      "anchor": "513926431e425e25",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "tests/test_ac21.sh:11",
+          "message": "assert_contains \"$OUT\" \"7:\" 只匹配违规类别编号，建议改为匹配完整消息（如 \"broken pointer (notes/missing.md)\"），避免未来其他消息中偶然出现 \"7:\" 造成假阳性放行",
+          "notes": "当前夹具下无歧义（其余检查均不触发，最终 rc 0 反证基线干净），故不构成 blocker"
+        }
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-24T23:30:17+08:00",
+      "review_round": 1
+    },
+    "ac22": {
+      "id": "ac22",
+      "anchor": "e09def8e3f26f24b",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "tests/test_ac22.sh:17-25",
+          "message": "「本条有意严于 pi」的增量未被夹具区分：现有三个软链夹具（根指向 $TMP/realmem、$HOME/.pi 指向 $TMP/realpi、MEMORY.md 指向 real.md）在 pi 的真实规则（约束 1：根/MEMORY.md 软链一律拒、路径软链只拒逃逸）下也全部会被拒，因此若未来有人把 lint 回归成 pi 等价语义（只拒指向根外的软链），测试 1-3 仍全绿，「任一级软链都判违规」的刻意加严会被静默删掉。建议补一个目标留在根内的夹具，例如把 agent 目录软链到同在 agent-memory/ 下的兄弟目录（ln -s alpha-real .../agent-memory/alpha），断言 rc 1 + \"8:\"。",
+          "notes": "防御性增强，非真值性缺失：AND 的可断言行为（三层各自软链即违规）已被 tests 1-3 覆盖；此建议是把「严于 pi」的文档意图变成可执行断言。"
+        },
+        {
+          "criterion": "code_quality",
+          "location": "skills/open-agent-creator/scripts/memory.sh:185",
+          "message": "check 1（绝对路径/~）仍用 `if python3 - \"$f\" <<'PY'` 实现：python3 缺失时命令失败、if 为假、违规被静默跳过，lint 仍可零退出——与本轮已修复的 check 8 同一错误处理反模式，只是换了个子检查。ac22 的软链/根解析路径已纯 bash 化、不受影响，故本场景不列 blocker。",
+          "notes": "归属覆盖「绝对路径或用户目录缩写」的场景：或在该场景要求显式报环境错误（exit 2），或把 check 1 改为纯 bash/带 command -v 探测。"
+        },
+        {
+          "criterion": "style",
+          "location": "skills/open-agent-creator/scripts/memory.sh:138-146",
+          "message": "路径段检查遍历绝对路径的全部组件（含记忆根以上的系统祖先，如 /tmp、/var）。在这些祖先本身是软链的系统（macOS 上 /var→/private/var、/tmp→/private/tmp）会对合法目录误报 \"8: symlink on memory path\"，且 tests/test_ac22.sh:40、:67 的 assert_rc 0 会在该平台翻车。规格「路径任一级」字面上包含这些级，但「user 域只查三层软链」暗示意图是记忆路径三层。",
+          "notes": "需要平台事实确认（macOS 路径布局属外部知识，非本次代码证据）。可选：把遍历起点限定到记忆根的三层（根、中间路径段、MEMORY.md），或在文档里写明「包含系统祖先」的字面政策并让测试用 realpath 归一。"
+        }
+      ],
+      "oracle_block_count": 1,
+      "reviewed_at": "2026-12-24T23:39:00+08:00",
+      "review_round": 2
+    },
+    "ac23": {
+      "id": "ac23",
+      "anchor": "52b0140392907006",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "skills/open-agent-creator/scripts/memory.sh:222-225",
+          "message": "check 4 的正则只识别规范拼写（`scratch.md`、`**/scratch.md`、`local/`、`local`），语义上等价的 `/scratch.md`、`local/**`、`scratch*` 会被误判为违规，即合规记忆可能被 lint 拒绝（违背 ac23 的 THEN 在这类输入上的普适性）。",
+          "notes": "备选是 `git -C \"$dir\" check-ignore`，但那会把项目仓上层 .gitignore 的覆盖也计入，而上游设计 (design.md 上游 §约束 / memory-tooling design:162) 明确『lint 只检查 memory 仓自己的 .gitignore』——两个方案各有代价；当前 fail-closed 方向可接受，故仅提示。"
+        },
+        {
+          "criterion": "style",
+          "location": "skills/open-agent-creator/scripts/memory.sh:135-161",
+          "message": "check 8 依赖 python3 做路径祖先软链遍历；若 python3 缺失，命令替换失败但 `set -uo pipefail` 无 `-e`，symlink_hits 为空、检查静默跳过（还向 stderr 打印 command not found，污染『合规零退出』的输出）。",
+          "notes": "可在取值前显式 `command -v python3 >/dev/null || die ...`（check 8 是安全类检查，静默降级不可取）；POSIX 实现见设计『POSIX shell 足够』的留白，用 python 属可接受偏离但应失败显式。"
+        },
+        {
+          "criterion": "style",
+          "location": "tests/test_ac23.sh:10",
+          "message": "仅断言 rc==0；可补 `assert_not_contains \"$ERR\" \"lint violation:\"` 防止未来出现『打印违规但仍零退出』的回归。另注意 `setup_env` 用 mktemp 落在 $TMPDIR 下，macOS 上 $TMPDIR 经由 `/var` 软链，会被 memory.sh:135 的任一级祖先软链检查判违规，本测试在 macOS 会假失败。",
+          "notes": "THEN 只要求零退出，现状断言已真实且充分（run_cmd 捕获 RC 精确比较，非空断言）；以上均为加固建议。"
+        }
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-24T23:30:17+08:00",
+      "review_round": 1
+    },
+    "ac24": {
+      "id": "ac24",
+      "anchor": "46c0da54ff68005a",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "spec_compliance",
+          "location": "tests/test_ac24.sh:18-20",
+          "message": "WHEN 的『用户级…域目录缺失』分支未覆盖：测试只删项目域重跑，从未删用户域后执行 lint --scope both。若 memory.sh:434 的用户域 die 被改成 rc=1，本测试仍会通过。建议补一段：rm -rf \"$HOME/.pi/agent/agent-memory/alpha\" 后 lint --scope both 期望 2。",
+          "notes": "非 AC 违例——THEN 已在项目域分支被真实断言，属『任一』两分支的覆盖完备性缺口；若审查标准要求 disjunct 级逐一断言，可升级为 spec_compliance 阻断。"
+        },
+        {
+          "criterion": "style",
+          "location": "tests/test_ac24.sh:7-9",
+          "message": "注释 'project domain missing -> exit 2' 与实际机制不符：此步 cwd=$TMP 无可解析项目根（无 .pi/.agents 祖先也无 git 根），退出 2 来自 resolve_project_root 失败（memory.sh:91-97 via :439），而非 memory.sh:441 的域缺失检查。真正的域缺失分支由 :18-20 覆盖。建议修正注释，或先建 $TMP/proj/.pi 使根可解析，让该断言落在目标分支上。",
+          "notes": "断言本身（rc==2）真实有效，仅注释描述失真。"
+        }
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-24T23:30:17+08:00",
+      "review_round": 1
+    },
+    "ac25": {
+      "id": "ac25",
+      "anchor": "97f0328dcf9b58bb",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "tests/test_ac25.sh:39",
+          "message": "第二次渲染（默认 --repo=cwd）只重断言 assert_symlink，未复验 -ef。建议在第 39 行后补 [ \"$pi_dest\" -ef \"$repo/agents/code-reviewer.md\" ]，防止重跑时软链被换成错误目标却仍绿。",
+          "notes": "当前实现两次走同一代码路径（link.sh:182,238），无实际缺陷，仅防御性缺口。"
+        },
+        {
+          "criterion": "style",
+          "location": "tests/lib.sh:47",
+          "message": "assert_symlink 仍是裸 [ -L ]，其他场景（tests/test_ac26.sh:9、tests/test_ac28.sh:24）单靠它无法区分软链指向。可扩展为可选第二参数做 -ef 校验，把 ac25 里的内联检查沉淀进 helper。",
+          "notes": "ac25 已用 -ef 自证，故仅为复用性建议。"
+        },
+        {
+          "criterion": "style",
+          "location": "skills/open-agent-creator/scripts/link.sh:235-236",
+          "message": "若 dest 路径被预置为目录，os.remove 会抛 IsADirectoryError 未捕获，以 traceback+退出 1 终止而非契约的退出 2。可包一层 OSError 走 die()。",
+          "notes": "契约未定义该病理输入的行为，不构成 blocker；与 ac25 的 WHEN/THEN 无关。"
+        }
+      ],
+      "oracle_block_count": 1,
+      "reviewed_at": "2026-12-24T23:39:00+08:00",
+      "review_round": 2
+    },
+    "ac26": {
+      "id": "ac26",
+      "anchor": "8da06407620e3344",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "tests/test_ac26.sh:11",
+          "message": "The THEN clause `--harness` 缺省为 `all` is not asserted in test_ac26.sh; it is only covered indirectly by tests/test_ac25.sh:6-13. Add one explicit `run_cmd \"$LINK\" render --repo \"$repo\"` (no --harness) followed by assertions that all three outputs appear, making the AC self-contained.",
+          "notes": "Not a blocker: the clause has no separate WHEN in the scenario, and the default-render invariant is asserted verbatim in test_ac25.sh."
+        },
+        {
+          "criterion": "style",
+          "location": "tests/test_ac26.sh:9",
+          "message": "assert_symlink only checks -L; consider also asserting the link target equals \"$repo/agents/code-reviewer.md\" (e.g. readlink) to verify pi output points at the canonical definition, not merely that a symlink exists.",
+          "notes": "Purely strengthening; existence/non-existence assertions already satisfy the scenario's THEN."
+        }
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-24T23:30:17+08:00",
+      "review_round": 1
+    },
+    "ac27": {
+      "id": "ac27",
+      "anchor": "3ec1d2f82f7a90a6",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "tests/test_ac27.sh:8-11",
+          "message": "THEN clause '报错并以退出码 2 退出' includes error reporting, but test only asserts exit code 2. Add assert_contains \"$ERR\" 'agent file not found' to verify stderr output for both render and --check invocations.",
+          "notes": "Implementation does write to stderr via die() at link.sh:44-46, so the behavior is correct; only the test assertion is incomplete. Non-blocking because exit code 2 is the primary behavioral contract and die() unconditionally emits stderr."
+        }
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-24T23:30:17+08:00",
+      "review_round": 1
+    },
+    "ac28": {
+      "id": "ac28",
+      "anchor": "472d2f1fde22fc65",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "tests/test_ac28.sh:24-28",
+          "message": "AND 断言（OpenCode 产物不含 `targets:`/`memory`）是借由多目标的 other.md 落地的——因为 code-reviewer 的 OpenCode 产物按定义根本不产出，直接断言它会是空真。建议加一行注释说明这一点，防止后人误以为断错了 agent。",
+          "notes": "任务 6.8 的验收语『OpenCode 产物不含 targets: 与 memory』本就是渲染器的字段剥离行为（design.md:130『剥掉 targets: 等非受支持 key』），用 other.md 断言是忠实且非空真的实现。"
+        }
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-24T23:30:17+08:00",
+      "review_round": 1
+    },
+    "ac29": {
+      "id": "ac29",
+      "anchor": "76054d48273717b2",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "tests/test_ac29.sh:5-8",
+          "message": "The THEN clause '不静默按三端渲染' is only inferred from assert_rc 2; add an explicit check that no files were created under $HOME/.pi/agent/agents, $HOME/.claude/agents, $HOME/.config/opencode/agent after the failed render.",
+          "notes": "Currently a hypothetical implementation that renders all three targets and then exits 2 would still pass. Implementation is in fact side-effect-free on the error path (compute_expected at link.sh:222 runs before any write in do_render), but the test does not pin this invariant. Not a blocker: asserting rc==2 does contradict the 'silent (exit 0) fallback' behavior the clause guards against."
+        },
+        {
+          "criterion": "style",
+          "location": "skills/open-agent-creator/scripts/link.sh:102-109",
+          "message": "The string-with-brackets branch inside parse_targets is dead code and strips quotes inconsistently with parse_frontmatter.",
+          "notes": "parse_frontmatter (link.sh:76-80) already converts any `key: [..]` value into a Python list with quotes stripped, so parse_targets' `isinstance(val, str)` + bracket branch (link.sh:104-107) is unreachable; the reachable string path is plain `targets: pi, vim`-style values. Harmless, but the two parsers can disagree on quoted items (e.g. `\"pi\"`), which is a maintenance trap."
+        },
+        {
+          "criterion": "style",
+          "location": "tests/test_ac29.sh:6",
+          "message": "GNU-only `sed -i` (BSD/macOS sed requires `sed -i ''`).",
+          "notes": "Fine if CI is Linux-only; if the suite is meant to run on macOS dev machines this line will fail. Consistency with other tests in the suite matters more than the flag itself."
+        }
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-24T23:30:17+08:00",
+      "review_round": 1
+    },
+    "ac30": {
+      "id": "ac30",
+      "anchor": "5bd733d652301702",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "tests/test_ac30.sh:14-15",
+          "message": "“双向 diff”只以 \"+++\" 单侧标记断言；建议同时断言 \"---\" 或 \"(expected)\"/\"(actual)\"（实现 link.sh:329-330 的 diff header 同时含两者），以证明 diff 真正展示期望与实际两侧，而非仅有 to 侧。",
+          "notes": "追加 drift 行只产生 '+' 行与上下文，若想严格证明双向性，可改为改写一行以产生 '-'/'+' 成对行。当前断言已能证明 unified diff 被输出，属加强项。"
+        },
+        {
+          "criterion": "style",
+          "location": "skills/open-agent-creator/scripts/link.sh:311-313",
+          "message": "symlink 期望但实为普通文件时，diff 是 unified_diff(\"\", \"...\\n\") 的占位假 diff，只显示 \"+...\"，并非真实两侧内容对比，容易误导阅读者。",
+          "notes": "真实信息在消息里的 expected symlink target，占位 diff 可考虑去掉或改成真正的期望/实际展示。"
+        },
+        {
+          "criterion": "style",
+          "location": "openspec/changes/agent-memory-tooling/specs/agent-memory/spec.md:170-172",
+          "message": "THEN 的“输出双向 diff”在语义上有歧义：是否要求“缺文件/多文件”两类也输出内容级 diff（缺失=期望内容 vs 空；多余=空 vs 存量内容）？实现（link.sh:303-307）与测试对这两类只断言标签行。若按宽读法（diff 仅针对“内容不同”，三类只需“被报告”）则现状合规；建议在 spec 中显式写明。",
+          "notes": "当前判为合规依据是 AND 句只要求三类“均被报告”，而“双向 diff”自然指期望/实际内容对比。若意图是三类都出 diff，则实现与测试都需补（届时会升级为 spec_compliance blocker）。"
+        }
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-24T23:30:17+08:00",
+      "review_round": 1
+    },
+    "ac31": {
+      "id": "ac31",
+      "anchor": "0a4696d524efaadc",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "tests/test_ac31.sh:11",
+          "message": "静默断言只覆盖 stdout（$OUT），未检查 stderr（$ERR）。run_cmd 已把 stderr 单独捕获到 $ERR（tests/lib.sh:19-25），补一行 `[ -z \"$ERR\" ] || fail ...` 可完整覆盖 THEN「无输出」的两个流。",
+          "notes": "当前不可利用：do_check 成功路径只用 print() 写 stdout，唯一写 stderr 的 die()（link.sh:38-40）伴随退出码 2，不会在 rc=0 时出现输出。属测试加固，非违规。"
+        },
+        {
+          "criterion": "style",
+          "location": "tests/test_ac31.sh:8-9",
+          "message": "建议在 --check 前断言三个目标文件已由 render 产出（如 assert_symlink $HOME/.pi/agent/agents/code-reviewer.md），防止夹具或 discover_agents 回归导致「两边都空转」的真空通过。",
+          "notes": "若 make_agent_repo 或 discover_agents(link.sh:108-119) 回归为零 agent，render 与 --check 都会 rc=0 且静默，本用例将不验证任何比对行为。兄弟用例（test_ac28 等）断言了产物存在，风险低但非零。"
+        }
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-24T23:30:17+08:00",
+      "review_round": 1
+    },
+    "ac32": {
+      "id": "ac32",
+      "anchor": "d5beda7a8a86473d",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "tests/test_ac32.sh:18-19",
+          "message": "The --check invocation asserts 'skipped' and the reason but not 'skipped pi', while the render and check skip messages are printed from two separate sites (link.sh:230 vs link.sh:298). A regression that drops the harness name only in the check path would stay green. Consider adding assert_contains \"$OUT\" \"skipped pi\" after line 19 for symmetry.",
+          "notes": "Render path already proves the named-end property; residual gap is check-path only, hence suggestion not blocker."
+        },
+        {
+          "criterion": "style",
+          "location": "tests/test_ac32.sh:12-13",
+          "message": "assert_contains \"$OUT\" \"harness dir not found\" is duplicated verbatim on consecutive lines. Remove one copy.",
+          "notes": "Redundant assertion; harmless but noise."
+        },
+        {
+          "criterion": "style",
+          "location": "skills/open-agent-creator/scripts/link.sh:295-301",
+          "message": "do_check prints 'skipped <h> (harness dir not found)' even when h is not in targets, because the dir check precedes the targets check (do_render at :224-230 checks targets first). Harmless — a missing dir cannot hold an extra file — but the skip message names a端 that was never targeted, which is mildly misleading output.",
+          "notes": "Cosmetic ordering inconsistency between do_render and do_check; no behavioral impact on drift detection."
+        }
+      ],
+      "oracle_block_count": 1,
+      "reviewed_at": "2026-12-24T23:39:00+08:00",
+      "review_round": 2
+    },
+    "ac33": {
+      "id": "ac33",
+      "anchor": "a8062518b10189ac",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "tests/test_ac33.sh:14,21",
+          "message": "\"symlink\" is too generic to pin the THEN classification 判为内容不同: it also matches the wrong branch message at link.sh:311 (\"expected symlink to %s\"). Assert \"content differs\" (or \"dangling\") so the test specifically verifies the drift is classified as content-differs, per the scenario wording.",
+          "notes": "Behavior (rc 1) is already correctly asserted; this only tightens the output assertion to the exact THEN clause."
+        },
+        {
+          "criterion": "style",
+          "location": "tests/test_ac33.sh:10-18",
+          "message": "The clause 不允许仅按链接目标字符串比对而静默通过 is not discriminatingly enforced: both fixtures create links whose readlink string differs from the expected target, so a hypothetical implementation that replaces link.sh:316-324 with a bare `os.readlink(dest) == val` string comparison would still exit 1 and pass this test. A fully discriminating state (dangling link whose string equals the expected target) is unconstructible in this design — expected is os.path.abspath of the agent file (link.sh:182), which must exist to be discovered/read (link.sh:118-127) — but the complementary case is constructible: a symlink spelled differently yet resolving to the canonical (e.g. via a symlinked directory or `..` spelling) should exit 0; asserting rc 0 there pins resolution-based comparison and would catch string-only regression (which falsely drifts on equivalent strings).",
+          "notes": "Current fixture set already catches the worse 'any symlink is fine' silent-pass class; this is hardening, not a coverage hole in the observable rc-1 behavior."
+        },
+        {
+          "criterion": "style",
+          "location": "skills/open-agent-creator/scripts/link.sh:324",
+          "message": "The drift message prints `dest` (the path being checked), not the offending link value; including os.readlink(dest) alongside the expected `val` would make the report diagnosable. Also the `except OSError` around realpath/exists (link.sh:314-322) is effectively dead code — non-strict os.path.realpath and os.path.exists do not raise OSError — harmless but misleading.",
+          "notes": ""
+        }
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-24T23:30:17+08:00",
+      "review_round": 1
+    },
+    "ac34": {
+      "id": "ac34",
+      "anchor": "03669ccc805bd87e",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "tests/test_ac34.sh:14-18",
+          "message": "Scenario says '每个 agent' (each agent), but the fixture creates only one agent and the value check uses `head -1`. Add a second agent fixture and assert both agent lines carry `time_ms=`/`token_estimate=` with correct values to genuinely cover 'each'.",
+          "notes": "With one agent the 'each' clause is only trivially covered; not a correctness defect in the implementation, which loops over all discovered agents (link.sh:282-336)."
+        },
+        {
+          "criterion": "style",
+          "location": "tests/test_ac34.sh:12",
+          "message": "`assert_contains \"$OUT\" \"time_ms=\"` only checks presence of the label, not that the value is a plausible non-negative integer on the same report line as `token_estimate=`. A regex/grep assertion like the token one would make the timing assertion equally real.",
+          "notes": "The numeric realness of the estimate is already asserted via the byte/4 equality check, so this is a hardening suggestion only."
+        }
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-24T23:30:17+08:00",
+      "review_round": 1
+    },
+    "ac35": {
+      "id": "ac35",
+      "anchor": "a8e73f852e5e061c",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "spec_compliance",
+          "location": "tests/test_ac35.sh:10-15",
+          "message": "The OR WHEN clause has two trigger conditions; only the 'token >= 500' disjunct is exercised. The 'elapsed >= 30s' term in link.sh:335 is untested, so an implementation that drops it (e.g. 'if tokens >= 500') would still pass this scenario.",
+          "notes": "Non-blocking: the THEN is genuinely asserted under a real WHEN instance, and exercising a 30s wall-clock threshold in-process is impractical without a seam. Recommended fix: extract the threshold predicate (e.g. should_warn(elapsed_ms, tokens)) and unit-test the (elapsed>=30000, tokens<500) quadrant plus the 30000/500 constants."
+        },
+        {
+          "criterion": "style",
+          "location": "tests/test_ac35.sh:14-15",
+          "message": "The fixture sanity check reads token_estimate from the tool's own report, making the precondition check self-referential. Computing the expected floor(bytes/4) independently (e.g. from wc -c of the rendered claude file) would also catch estimator regressions in either direction.",
+          "notes": "Acceptable as-is since the estimator is pinned by the sibling scenario (spec.md:190-192); purely hardening."
+        }
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-24T23:30:17+08:00",
+      "review_round": 1
+    }
+  },
+  "blockers": [],
+  "overall_verdict": "awaiting-verify"
+}

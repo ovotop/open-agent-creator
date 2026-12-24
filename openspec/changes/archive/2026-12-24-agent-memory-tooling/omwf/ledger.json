@@ -1,0 +1,24 @@
+[
+  {
+    "schema_version": 1,
+    "change_name": "agent-memory-tooling",
+    "stage": "verify",
+    "tier": "M",
+    "oracle_available": true,
+    "gate_policy": "deterministic-plus-oracle",
+    "degraded_reason": null,
+    "requires_human": false,
+    "recorded_at": "2026-12-24T15:45:18+00:00"
+  },
+  {
+    "schema_version": 1,
+    "change_name": "agent-memory-tooling",
+    "stage": "archive",
+    "tier": "M",
+    "oracle_available": true,
+    "gate_policy": "deterministic-plus-oracle",
+    "degraded_reason": null,
+    "requires_human": false,
+    "recorded_at": "2026-12-24T15:45:56+00:00"
+  }
+]

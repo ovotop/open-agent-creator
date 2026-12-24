@@ -1,0 +1,13 @@
+{
+  "change": "agent-memory-tooling",
+  "token": "approve agent-memory-tooling",
+  "design_doc_sha256": "23197d170c7586833bab87d753033e9099df0ac434c3bbd2d378112e93c851b9",
+  "approved_at": "2026-12-24T23:11:23+08:00",
+  "channel": "interactive",
+  "writer": {
+    "tty": true,
+    "pid": 2871419,
+    "uid": 1000,
+    "host": "mi-ThinkStation-P368"
+  }
+}

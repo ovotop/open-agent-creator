@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "change_name": "agent-memory-tooling",
+  "mode": "openspec-path",
+  "tier": "M",
+  "gate_policy": "deterministic-plus-oracle",
+  "oracle_available": true,
+  "degraded_reason": null,
+  "requires_human": false,
+  "auto_archive": true,
+  "oracle_review": "required",
+  "archive_final_package": "required",
+  "w2": {
+    "test_green": {
+      "passed": true,
+      "command": "bash tests/run.sh",
+      "output_excerpt": "PASS tests/test_ac10.sh\nPASS tests/test_ac11.sh\nPASS tests/test_ac12.sh\nPASS tests/test_ac13.sh\nPASS tests/test_ac14.sh\nPASS tests/test_ac15.sh\nPASS tests/test_ac16.sh\nPASS tests/test_ac17.sh\nPASS tests/test_ac18.sh\nPASS tests/test_ac19.sh\nPASS tests/test_ac1.sh\nPASS tests/test_ac20.sh\nPASS tests/test_ac21.sh\nPASS tests/test_ac22.sh\nPASS tests/test_ac23.sh\nPASS tests/test_ac24.sh\nPASS tests/test_ac25.sh\nPASS tests/test_ac26.sh\nPASS tests/test_ac27.sh\nPASS tests/test_ac28.sh\nPASS tests/test_ac29.sh\nPASS tests/test_ac2.sh\nPASS tests/test_ac30.sh\nPASS tests/test_ac31.sh\nPASS tests/test_ac32.sh\nPASS tests/test_ac33.sh\nPASS tests/test_ac34.sh\nPASS tests/test_ac35.sh\nPASS tests/test_ac3.sh\nPASS tests/test_ac4.sh\nPASS tests/test_ac5.sh\nPASS tests/test_ac6.sh\nPASS tests/test_ac7.sh\nPASS tests/test_ac8.sh\nPASS tests/test_ac9.sh\ntests: 35 total, 35 passed, 0 failed"
+    },
+    "coverage": {
+      "passed": true,
+      "gaps": []
+    },
+    "mapping": {
+      "passed": true,
+      "gaps": []
+    },
+    "oracle_gate": {
+      "passed": true
+    }
+  },
+  "disposition": "pass",
+  "halt": false,
+  "checked_at": "2026-12-24T23:45:18+08:00"
+}
