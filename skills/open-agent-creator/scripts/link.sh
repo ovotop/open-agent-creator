@@ -36,6 +36,8 @@ OPENCODE_MODELS = {
     "claude-opus-4-1": "anthropic/claude-opus-4-1",
     "claude-haiku-4-5": "anthropic/claude-haiku-4-5",
 }
+CLAUDE_TARGET_KEYS = {"name", "description", "tools", "model"}
+OPENCODE_TARGET_KEYS = {"name", "description", "mode", "tools", "model"}
 
 
 def die(msg):
@@ -341,14 +343,257 @@ def do_check(args):
     return 0
 
 
+def fm_value_text(val):
+    if isinstance(val, list):
+        return " ".join(str(x) for x in val)
+    return str(val)
+
+
+def parse_memory_map(raw):
+    s = raw.strip()
+    if not (s.startswith("{") and s.endswith("}")):
+        return None
+    inner = s[1:-1].strip()
+    if inner == "":
+        return {}
+    data = {}
+    for part in inner.split(","):
+        if ":" not in part:
+            continue
+        k, v = part.split(":", 1)
+        data[k.strip().strip('"').strip("'")] = v.strip().strip('"').strip("'")
+    return data
+
+
+def strict_frontmatter_violation(text):
+    """Return a reason string when frontmatter is structurally broken (rule 12), else None.
+
+    Strict line-level check, independent of parse_frontmatter's silent tolerance:
+    first line must be '---', a closing '---' must exist, and every fenced line must
+    be blank, a '#' comment, start with an allowed key followed by ':', or be an
+    indented continuation after a key.
+    """
+    lines = text.splitlines()
+    if not lines or lines[0].strip() != "---":
+        return "frontmatter must start with ---"
+    close = None
+    for i in range(1, len(lines)):
+        if lines[i].strip() == "---":
+            close = i
+            break
+    if close is None:
+        return "frontmatter missing closing ---"
+    current_key = None
+    for raw in lines[1:close]:
+        if not raw.strip() or raw.strip().startswith("#"):
+            continue
+        if raw[0] in (" ", "\t"):
+            if current_key is not None:
+                continue
+            return "indented line without preceding key: %s" % raw.strip()
+        m = re.match(r"^([A-Za-z0-9_-]+)\s*:", raw)
+        if not m:
+            return "invalid frontmatter line: %s" % raw.strip()
+        current_key = m.group(1)
+    return None
+
+
+def lint_canonical(agent, fm):
+    out = []
+    desc = fm.get("description")
+    if desc is None or fm_value_text(desc).strip().strip('"').strip("'").strip() == "":
+        out.append("lint violation: %s: 1: description missing or empty" % agent)
+    if "tools" in fm:
+        val = fm["tools"]
+        if isinstance(val, list):
+            if val:
+                out.append("lint violation: %s: 2: tools must be lowercase CSV, got list" % agent)
+        else:
+            raw = str(val).strip()
+            if raw != "":
+                reasons = []
+                if "{" in raw or "}" in raw:
+                    reasons.append("map")
+                if "[" in raw or "]" in raw:
+                    reasons.append("list")
+                if re.search(r"[A-Z]", raw):
+                    reasons.append("uppercase")
+                if re.search(r"\binherit\b", raw):
+                    reasons.append("inherit")
+                if reasons:
+                    out.append("lint violation: %s: 2: tools must be lowercase CSV (%s)" % (
+                        agent, ", ".join(reasons)))
+    if "permission" in fm:
+        if re.search(r"\bbash\b", fm_value_text(fm["permission"]), re.IGNORECASE):
+            out.append("lint violation: %s: 3: permission must not contain bash" % agent)
+    if "memory" in fm:
+        reasons = []
+        mem = parse_memory_map(fm_value_text(fm["memory"]))
+        if mem is None:
+            reasons.append("must be {scope: project, path: %s}" % agent)
+        else:
+            scope = mem.get("scope", "")
+            path = mem.get("path", "")
+            if scope == "":
+                reasons.append("scope missing")
+            elif scope != "project":
+                reasons.append("scope must be project")
+            if path == "":
+                reasons.append("path missing")
+            else:
+                if "/" in path or "\\" in path:
+                    reasons.append("path must be a single segment")
+                elif path.startswith("~"):
+                    reasons.append("path must not start with ~")
+                elif path in (".", ".."):
+                    reasons.append("path must not be . or ..")
+                elif path != agent:
+                    reasons.append("path must equal agent stem")
+        if reasons:
+            out.append("lint violation: %s: 4: memory invalid (%s)" % (
+                agent, ", ".join(reasons)))
+    return out
+
+
+def lint_claude_target(agent, target_path):
+    out = []
+    with open(target_path, "r", encoding="utf-8", errors="replace") as fh:
+        text = fh.read()
+    fm, _ = parse_frontmatter(text)
+    reason = strict_frontmatter_violation(text)
+    if reason:
+        out.append("lint violation: %s: 12: %s" % (agent, reason))
+    unknown = [k for k in fm if k not in CLAUDE_TARGET_KEYS]
+    if unknown:
+        out.append("lint violation: %s: 10: unknown frontmatter key(s) in Claude target: %s" % (
+            agent, ", ".join(unknown)))
+    if "tools" in fm:
+        val = fm["tools"]
+        reasons = []
+        if isinstance(val, list):
+            reasons.append("list")
+        else:
+            raw = str(val)
+            if "{" in raw or "}" in raw:
+                reasons.append("map")
+            if "[" in raw or "]" in raw:
+                reasons.append("list")
+        if reasons:
+            out.append("lint violation: %s: 11: tools must be comma-separated CSV (%s)" % (
+                agent, ", ".join(reasons)))
+    return out
+
+
+def parse_opencode_tools_reason(val):
+    if isinstance(val, list):
+        return "list"
+    raw = str(val).strip()
+    if not (raw.startswith("{") and raw.endswith("}")):
+        return "CSV or non-map"
+    inner = raw[1:-1].strip()
+    if inner == "":
+        return None
+    for part in inner.split(","):
+        if ":" not in part:
+            return "entry missing ':'"
+        k, v = part.split(":", 1)
+        if not k.strip():
+            return "empty tool name"
+        if v.strip().strip('"').strip("'") not in ("true", "false"):
+            return "value must be true or false"
+    return None
+
+
+def lint_opencode_target(agent, target_path):
+    out = []
+    with open(target_path, "r", encoding="utf-8", errors="replace") as fh:
+        text = fh.read()
+    fm, _ = parse_frontmatter(text)
+    strict_reason = strict_frontmatter_violation(text)
+    if strict_reason:
+        out.append("lint violation: %s: 12: %s" % (agent, strict_reason))
+    if "tools" in fm:
+        reason = parse_opencode_tools_reason(fm["tools"])
+        if reason:
+            out.append("lint violation: %s: 6: tools must be {name: bool} map (%s)" % (
+                agent, reason))
+    for key in fm:
+        if key not in OPENCODE_TARGET_KEYS:
+            out.append("lint violation: %s: 7: unknown frontmatter key in OpenCode target: %s" % (
+                agent, key))
+    mode = fm.get("mode")
+    mode_text = "" if mode is None else fm_value_text(mode).strip().strip('"').strip("'").strip()
+    if mode_text != "subagent":
+        out.append("lint violation: %s: 8: mode must be subagent (got %s)" % (
+            agent, mode_text or "missing"))
+    name = fm.get("name")
+    name_text = "" if name is None else fm_value_text(name).strip().strip('"').strip("'").strip()
+    if name_text != agent:
+        out.append("lint violation: %s: 9: name must equal file stem %s (got %s)" % (
+            agent, agent, name_text or "missing"))
+    return out
+
+
+def do_lint(args):
+    repo = os.getcwd()
+    agent = None
+    i = 0
+    while i < len(args):
+        a = args[i]
+        if a == "--repo":
+            i += 1
+            if i >= len(args):
+                die("--repo requires a value")
+            repo = args[i]
+        elif a == "--agent":
+            i += 1
+            if i >= len(args):
+                die("--agent requires a value")
+            agent = args[i]
+        else:
+            die("unknown argument: %s" % a)
+        i += 1
+    repo = os.path.abspath(repo)
+    if not os.path.isdir(repo):
+        die("repo not found: %s" % repo)
+    paths = discover_agents(repo, agent)
+    targets_by_path = {}
+    for p in paths:
+        targets, _ = compute_expected(p)
+        targets_by_path[p] = targets
+    violations = []
+    for p in paths:
+        with open(p, "r", encoding="utf-8") as fh:
+            text = fh.read()
+        fm, _ = parse_frontmatter(text)
+        stem = os.path.splitext(os.path.basename(p))[0]
+        strict_reason = strict_frontmatter_violation(text)
+        if strict_reason:
+            violations.append("lint violation: %s: 12: %s" % (stem, strict_reason))
+        violations.extend(lint_canonical(stem, fm))
+        if "claude" in targets_by_path[p]:
+            claude_path = os.path.join(harness_dir("claude"), stem + ".md")
+            if os.path.isfile(claude_path):
+                violations.extend(lint_claude_target(stem, claude_path))
+        if "opencode" in targets_by_path[p]:
+            opencode_path = os.path.join(harness_dir("opencode"), stem + ".md")
+            if os.path.isfile(opencode_path):
+                violations.extend(lint_opencode_target(stem, opencode_path))
+    for line in violations:
+        print(line)
+    return 1 if violations else 0
+
+
 def main():
     if len(sys.argv) < 2:
-        die("usage: link.sh render [...] | link.sh --check [...]")
+        die("usage: link.sh render [...] | link.sh --check [...] | link.sh lint [...]")
     cmd = sys.argv[1]
     if cmd == "render":
         sys.exit(do_render(sys.argv[2:]))
     if cmd == "--check":
         sys.exit(do_check(sys.argv[2:]))
+    if cmd == "lint":
+        sys.exit(do_lint(sys.argv[2:]))
     die("unknown command: %s" % cmd)
 
 

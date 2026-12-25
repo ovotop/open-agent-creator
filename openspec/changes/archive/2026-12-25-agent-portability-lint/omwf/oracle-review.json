@@ -1,0 +1,181 @@
+{
+  "version": 1,
+  "change_name": "agent-portability-lint",
+  "scenarios": {
+    "ac1": {
+      "id": "ac1",
+      "anchor": "d1e01845d6094050",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "tests/test_ac36.sh:15",
+          "message": "命令替换会剥离 stdout 尾随换行，[ -z \"$OUT\" ] 无法检出仅含换行的输出；建议用文件捕获 + [ ! -s ] 做字节级空输出断言",
+          "notes": "不阻塞"
+        }
+      ],
+      "oracle_block_count": 1,
+      "reviewed_at": "2026-12-25T15:17:40+08:00",
+      "review_round": 2
+    },
+    "ac2": {
+      "id": "ac2",
+      "anchor": "bae8f565d2ad4a5b",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "tests/test_ac37.sh:69-71",
+          "message": "四处 run_cmd + assert_rc 0 + [ -z \"$OUT\" ] 内联断言可抽为 expect_no_violation helper",
+          "notes": "纯可读性"
+        },
+        {
+          "criterion": "style",
+          "location": "tests/test_ac37.sh:27",
+          "message": "expect_single_violation 的排除编号循环不含 5；lint 不会报规则 5，实际无害",
+          "notes": ""
+        }
+      ],
+      "oracle_block_count": 1,
+      "reviewed_at": "2026-12-25T15:17:40+08:00",
+      "review_round": 2
+    },
+    "ac3": {
+      "id": "ac3",
+      "anchor": "ac193792aca3d69d",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "tests/test_ac38.sh:33-43",
+          "message": "可补一个非行内 map 的 memory 夹具（如 memory: just-a-string），钉住 mem is None 分支输出规则 4",
+          "notes": ""
+        },
+        {
+          "criterion": "style",
+          "location": "skills/open-agent-creator/scripts/link.sh:562",
+          "message": "do_lint 为取 targets 调 compute_expected 会重复读文件并做全套渲染，可改为只解析 frontmatter + parse_targets",
+          "notes": "纯性能/整洁度"
+        }
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-25T15:14:10+08:00",
+      "review_round": 1
+    },
+    "ac4": {
+      "id": "ac4",
+      "anchor": "fb9ff0bfab16ca26",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "skills/open-agent-creator/scripts/link.sh:lint_claude_target",
+          "message": "tools: 块序列形态被 parse_frontmatter 解析为空串不报 11；设计判据明确限定 {} / [] 括号形态，可显式豁免",
+          "notes": ""
+        },
+        {
+          "criterion": "style",
+          "location": "tests/test_ac39.sh:34-43",
+          "message": "expect_rule_only 的负断言为宽松子串匹配，可改为完整前缀匹配",
+          "notes": ""
+        }
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-25T15:14:10+08:00",
+      "review_round": 1
+    },
+    "ac5": {
+      "id": "ac5",
+      "anchor": "5c9fbcd0335cf395",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "skills/open-agent-creator/scripts/link.sh:497",
+          "message": "parse_opencode_tools_reason 以逗号切分 map 项，值含逗号的引号 map 会误判；渲染器永不产出，可留作已知限制",
+          "notes": ""
+        },
+        {
+          "criterion": "style",
+          "location": "skills/open-agent-creator/scripts/link.sh:526",
+          "message": "mode/name 值不剥 YAML 行内注释；设计已声明行级解析口径",
+          "notes": ""
+        }
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-25T15:14:10+08:00",
+      "review_round": 1
+    },
+    "ac6": {
+      "id": "ac6",
+      "anchor": "9be89120aa0b1eb5",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "tests/test_ac41.sh:74-85",
+          "message": "目标文件缺「缺闭合 ---」的规则 12 夹具，可补一个钉住三形态在目标文件上同样生效",
+          "notes": ""
+        },
+        {
+          "criterion": "style",
+          "location": "skills/open-agent-creator/scripts/link.sh:393",
+          "message": "「缩进但前无 key」分支无夹具，可能存活变异或未覆盖行，建议补夹具",
+          "notes": ""
+        },
+        {
+          "criterion": "style",
+          "location": "skills/open-agent-creator/scripts/link.sh:566",
+          "message": "canonical 严格 UTF-8 读取与目标文件 errors=\"replace\" 不一致；非 UTF-8 canonical 抛 UnicodeDecodeError 退 1，与违规语义混淆，建议统一",
+          "notes": ""
+        }
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-25T15:14:10+08:00",
+      "review_round": 1
+    },
+    "ac7": {
+      "id": "ac7",
+      "anchor": "8df7c80ab0eb4031",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "tests/coverage.sh:166",
+          "message": "使用私有 API trace._find_executable_linenos，跨 CPython 版本有失效风险；可用 dis 自算行集或缺失时报错",
+          "notes": ""
+        },
+        {
+          "criterion": "style",
+          "location": "tests/mutation.sh:325",
+          "message": "测试超时一律计为 killed，慢机器可能虚高强度；可单列统计",
+          "notes": ""
+        },
+        {
+          "criterion": "style",
+          "location": "tests/quality.sh:9-17",
+          "message": "门脚本自身失败路径无元测试覆盖，对应突变杀不掉",
+          "notes": ""
+        },
+        {
+          "criterion": "style",
+          "location": "tests/mutation.sh:20-27",
+          "message": "变异期间直接改写仓库真实 link.sh，并发运行有瞬态污染风险；可改为临时目录跑",
+          "notes": ""
+        }
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-25T15:14:10+08:00",
+      "review_round": 1
+    }
+  },
+  "blockers": [],
+  "overall_verdict": "awaiting-verify"
+}

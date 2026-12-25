@@ -24,7 +24,7 @@ metadata:
 1. **三端定义**：canonical 用 pi 方言；pi 侧软链；Claude Code / OpenCode 由 `link` 生成适配文件。
 2. **记忆标准**：项目级 / 用户级 / 设备级三级判定，`MEMORY.md` 为薄索引，正文与 docs 分离。
 3. **`init` 契约**：每个被创建的 agent 自带 `init`，负责同步记忆仓库、补齐缺失插件、准备目录、自检。
-4. **可移植性 lint**：已交付 8 类最小集（“静默失效”形态）；12 条全集留 C3。
+4. **可移植性 lint**：`link.sh lint` 覆盖 11 条可静态检查的静默失效（规则 1–4、6–12）；第 5 条（记忆 200 行/16KB）由 `memory.sh lint` 负责；第 12b 条（Claude 记忆以 cwd 为基准）是运行时约束，lint 不判。
 5. **分享**：仓库自包含（`install.sh` / `init`），外部使用者不依赖私有工具链。
 
 ## 不负责什么
@@ -80,7 +80,8 @@ metadata:
 - [x] 读 handoff，定稿记忆仓库形态（用户级每 agent 一个独立 git 仓，不与 agent 同仓库）
 - [x] 写 `references/memory-spec.md`、`three-end-matrix.md`
 - [x] 实现 `link` / `init` 脚本与 `--check`
-- [ ] 可移植性 lint 规则
+- [x] 可移植性 lint 规则
+- [ ] 调研 Claude Code / OpenCode 的记忆如何与 pi 兼容
 - [ ] 自我进化流程（lesson → rule → eval → gate）
 
 ## 目录
