@@ -1,0 +1,108 @@
+{
+  "version": 1,
+  "change_name": "agent-memory-adapters",
+  "scenarios": {
+    "ac1": {
+      "id": "ac1",
+      "anchor": "1782041f6155db6c",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [],
+      "oracle_block_count": 1,
+      "reviewed_at": "2026-12-26T22:04:57+08:00",
+      "review_round": 2
+    },
+    "ac2": {
+      "id": "ac2",
+      "anchor": "e8a87e01346738df",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        "link.sh:404-410 write_claude_settings 未保留原 settings.json 权限位（os.replace 后为 umask 默认），原 0600 文件会被放宽；建议 stat 原 mode 并对 tmp chmod 后再替换",
+        "link.sh:405 固定 tmp 路径 path+\".tmp\"，并发 render 会互相覆盖；建议用唯一临时名（tempfile.mkstemp 同目录）",
+        "受管项移除后变空的条目整体丢弃（link.sh:370-373）与 spec『项级移除』字面表述略有张力，但为幂等必要语义且测试已锚定；建议在 spec.md 该 AND 句补『仅含受管项的条目整体移除』显式说明",
+        "tests/lib.sh:21-27 run_cmd 内 set -e 是 shell 全局生效，首次调用后测试脚本整体进入 errexit，后续裸命令失败会绕过 fail() 提前退出；建议恢复调用前 errexit 状态"
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-26T21:54:31+08:00",
+      "review_round": 1
+    },
+    "ac3": {
+      "id": "ac3",
+      "anchor": "94b5941ebd66a38c",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        {
+          "criterion": "style",
+          "location": "skills/open-agent-creator/scripts/memory-inject.sh",
+          "message": "在 exec python3 前加 command -v python3 守卫（ac1 B1 已记录同类缺陷）并给 bash 侧 stdin 捕获加 2>/dev/null；建议保持 fail-open 在解释器缺失场景字面成立",
+          "notes": "oracle 文字结论 pass（未输出 JSON 块，按结论记录）"
+        }
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-26T21:54:31+08:00",
+      "review_round": 1
+    },
+    "ac4": {
+      "id": "ac4",
+      "anchor": "881ef5b5e91c372f",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        "link.sh:239-245 sessionAgents Map 无淘汰，长驻进程下随 session 数增长；建议加容量上限或 LRU（非 blocker，改动需同步受管模板与 --check 基准）",
+        "link.sh:252-257 learnFromEvent 的 info.id 兜底可能把携带 info.id 的非 session 事件（如消息 id）误记为映射键；建议限定到已知 session 事件类型或仅接受显式 sessionID 字段（无害但键集会膨胀）",
+        "link.sh:382-401 render_resolver/render_opencode_plugin 直接覆盖写，非 tmp+os.replace 原子写（write_claude_settings 已是原子写）；渲染中断会留截断产物，建议统一原子写",
+        "link.sh:270-273 spawnSync 阻塞 Node 事件循环至多 10s；如宿主并发请求增多可改为异步 spawn 包 Promise（当前同步形态可测性更好，仅作备选）"
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-26T21:54:31+08:00",
+      "review_round": 1
+    },
+    "ac5": {
+      "id": "ac5",
+      "anchor": "37d30aa1fa235403",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [],
+      "oracle_block_count": 1,
+      "reviewed_at": "2026-12-26T22:04:57+08:00",
+      "review_round": 2
+    },
+    "ac6": {
+      "id": "ac6",
+      "anchor": "b2143469a8d697e8",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        "ac6 AND“主 spec 新增本 Requirement”按仓库 openspec 惯例由 change delta 承载、archive 时合并入主 spec（已有三个归档 change 为证，tasks.md 4.5 显式记录）。建议 archive 后核对 openspec/specs/agent-memory/spec.md 确含「三端记忆注入适配器」与「记忆注入适配器的质量门」两条 Requirement，防合并遗漏。",
+        "SKILL.md:72 硬约束“Claude 允许软链”（harness 能力事实）与 memory-spec.md §8“Claude 侧与 OpenCode 侧不建任何记忆软链”（政策）并存，非矛盾但易误读，建议改为“Claude 容忍软链，但本技能不建记忆软链”类措辞消歧。",
+        "memory-spec.md §9 的 hook 命令串用 $HOME 而非 <用户目录> 占位——系 exit contract 既定的运行时命令原文，非路径示例，可不改；若求形式统一可在该句加半句说明。"
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-26T21:54:31+08:00",
+      "review_round": 1
+    },
+    "ac7": {
+      "id": "ac7",
+      "anchor": "3b65a4b06b650769",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [
+        "tests/mutation.sh:13-15 备份 cp 无失败检查（脚本未 set -e）；若 cp 失败，restore() 会把空/半截备份盖回源脚本，建议 cp || exit 1 并校验备份非空",
+        "tests/mutation.sh:643-655 backup mismatch 分支退出 1 后 bash 层 restore 仍会用可疑备份覆盖源文件；建议 mismatch 时跳过 restore 或先从内存恢复",
+        "tests/mutation.sh:28 trap 缺 HUP，建议 trap restore EXIT INT TERM HUP，覆盖终端挂断场景",
+        "tests/mutation.sh 将 15s 超时计为 killed，建议输出中区分 timeout-kill，避免测试套件变慢被掩盖",
+        "tests/coverage.sh:203 使用私有 API trace._find_executable_linenos，跨 Python 版本脆弱，建议加降级实现或版本守卫",
+        "覆盖率分母仅含内嵌 Python 可执行行（link.sh:1-6、memory-inject.sh:1-20 的 bash 头不计入），建议在脚本注释中明确口径",
+        "tests/test_ac48.sh 对阈值仅做 \"80\"/\"60\" 子串断言（如 \"180\" 也能命中），建议锚定 <= 80 * total_exec 与 <= 60 * total 表达式字符串",
+        "tests/quality.sh:2 头注释仍写 for link.sh 未提 memory-inject.sh（tasks 约定不改 quality.sh，可留待后续）"
+      ],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-26T21:54:31+08:00",
+      "review_round": 1
+    }
+  },
+  "blockers": [],
+  "overall_verdict": "awaiting-verify"
+}

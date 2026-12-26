@@ -5,6 +5,7 @@ set -uo pipefail
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 MEM="$ROOT/skills/open-agent-creator/scripts/memory.sh"
 LINK="$ROOT/skills/open-agent-creator/scripts/link.sh"
+INJECT="$ROOT/skills/open-agent-creator/scripts/memory-inject.sh"
 
 fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
 

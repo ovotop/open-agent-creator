@@ -1,25 +1,28 @@
 #!/usr/bin/env bash
-# Quality gate 1: line coverage of the embedded Python in link.sh (must be > 80%).
+# Quality gate 1: line coverage of the embedded Python in link.sh and
+# memory-inject.sh (combined must be > 80%, and each script must be covered).
 # Zero third-party deps: uses only the Python stdlib trace module.
 set -uo pipefail
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 LINK="$ROOT/skills/open-agent-creator/scripts/link.sh"
+INJECT="$ROOT/skills/open-agent-creator/scripts/memory-inject.sh"
 REAL_PYTHON3=$(command -v python3) || { echo "coverage: python3 not found" >&2; exit 1; }
 
 TMP=$(mktemp -d "${TMPDIR:-/tmp}/agent-coverage.XXXXXX")
 trap 'rm -rf "$TMP"' EXIT
 
-mkdir -p "$TMP/bin" "$TMP/tools" "$TMP/cover"
+mkdir -p "$TMP/bin" "$TMP/tools" "$TMP/link" "$TMP/inject" "$TMP/cover-link" "$TMP/cover-inject"
 
-# Extract link.sh's embedded Python script, its line offset and content hash.
-python3 - "$LINK" "$TMP" <<'PY' || exit 1
+# Extract a script's embedded Python heredoc, its line offset and content hash.
+extract_script() {
+  python3 - "$1" "$2" <<'PY'
 import hashlib
 import os
 import sys
 
-link_path, tmp = sys.argv[1], sys.argv[2]
-with open(link_path, "r", encoding="utf-8") as fh:
+script_file, outdir = sys.argv[1], sys.argv[2]
+with open(script_file, "r", encoding="utf-8") as fh:
     lines = fh.read().splitlines(keepends=True)
 start = None
 for i, line in enumerate(lines):
@@ -27,7 +30,7 @@ for i, line in enumerate(lines):
         start = i + 1
         break
 if start is None:
-    sys.stderr.write("coverage: cannot find embedded python heredoc in %s\n" % link_path)
+    sys.stderr.write("coverage: cannot find embedded python heredoc in %s\n" % script_file)
     sys.exit(1)
 end = None
 for i in range(start, len(lines)):
@@ -35,19 +38,24 @@ for i in range(start, len(lines)):
         end = i
         break
 if end is None:
-    sys.stderr.write("coverage: unterminated python heredoc in %s\n" % link_path)
+    sys.stderr.write("coverage: unterminated python heredoc in %s\n" % script_file)
     sys.exit(1)
 script = "".join(lines[start:end])
-with open(os.path.join(tmp, "script.py"), "w", encoding="utf-8") as fh:
+with open(os.path.join(outdir, "script.py"), "w", encoding="utf-8") as fh:
     fh.write(script)
-with open(os.path.join(tmp, "offset"), "w", encoding="utf-8") as fh:
+with open(os.path.join(outdir, "offset"), "w", encoding="utf-8") as fh:
     fh.write(str(start))
-with open(os.path.join(tmp, "hash"), "w", encoding="utf-8") as fh:
+with open(os.path.join(outdir, "hash"), "w", encoding="utf-8") as fh:
     fh.write(hashlib.sha256(script.encode("utf-8")).hexdigest())
 PY
+}
 
-# python3 shim: only link.sh's embedded script is traced, everything else is
-# passed through to the real interpreter unchanged.
+extract_script "$LINK" "$TMP/link" || exit 1
+extract_script "$INJECT" "$TMP/inject" || exit 1
+
+# python3 shim: only link.sh's and memory-inject.sh's embedded Python scripts
+# are traced (matched by content hash, so rendered resolver copies are covered
+# too); everything else is passed through to the real interpreter unchanged.
 {
   printf '#!%s\n' "$REAL_PYTHON3"
   cat <<'PY'
@@ -59,22 +67,31 @@ import sys
 real = os.environ["COV_REAL_PYTHON3"]
 argv = sys.argv[1:]
 
-# Only `python3 - ...` (script on stdin) can be link.sh's heredoc invocation.
+# Only `python3 - ...` (script on stdin) can be a heredoc invocation.
 if not argv or argv[0] != "-":
     os.execv(real, [real] + argv)
 
 data = sys.stdin.buffer.read()
-if hashlib.sha256(data).hexdigest() != os.environ["COV_TARGET_HASH"]:
+digest = hashlib.sha256(data).hexdigest()
+if digest == os.environ["COV_LINK_HASH"]:
+    script = os.environ["COV_LINK_SCRIPT"]
+    counts = os.environ["COV_LINK_COUNTS"]
+    cover = os.environ["COV_LINK_COVER_DIR"]
+elif digest == os.environ["COV_INJECT_HASH"]:
+    script = os.environ["COV_INJECT_SCRIPT"]
+    counts = os.environ["COV_INJECT_COUNTS"]
+    cover = os.environ["COV_INJECT_COVER_DIR"]
+else:
     sys.exit(subprocess.run([real] + argv, input=data).returncode)
 
-with open(os.environ["COV_TARGET_SCRIPT"], "wb") as fh:
+with open(script, "wb") as fh:
     fh.write(data)
 os.execv(real, [
     real,
     os.environ["COV_RUNNER"],
-    os.environ["COV_TARGET_SCRIPT"],
-    os.environ["COV_COUNTS_FILE"],
-    os.environ["COV_COVER_DIR"],
+    script,
+    counts,
+    cover,
 ] + argv[1:])
 PY
 } > "$TMP/bin/python3"
@@ -127,17 +144,25 @@ sys.exit(exit_code)
 PY
 
 export COV_REAL_PYTHON3="$REAL_PYTHON3"
-export COV_TARGET_SCRIPT="$TMP/script.py"
-export COV_TARGET_HASH="$(cat "$TMP/hash")"
-export COV_COUNTS_FILE="$TMP/counts.pkl"
-export COV_COVER_DIR="$TMP/cover"
+export COV_LINK_SCRIPT="$TMP/link/script.py"
+export COV_LINK_HASH="$(cat "$TMP/link/hash")"
+export COV_LINK_COUNTS="$TMP/link/counts.pkl"
+export COV_LINK_COVER_DIR="$TMP/cover-link"
+export COV_INJECT_SCRIPT="$TMP/inject/script.py"
+export COV_INJECT_HASH="$(cat "$TMP/inject/hash")"
+export COV_INJECT_COUNTS="$TMP/inject/counts.pkl"
+export COV_INJECT_COVER_DIR="$TMP/cover-inject"
 export COV_RUNNER="$TMP/tools/runner.py"
 export PATH="$TMP/bin:$PATH"
 
-# Run every test that exercises link.sh (auto-discovered by LINK reference).
+# Run every test that exercises link.sh or memory-inject.sh (auto-discovered by
+# LINK/INJECT reference). test_ac48.sh is static and skipped.
 failed=0
 for t in "$ROOT"/tests/test_ac*.sh; do
-  grep -q 'LINK' "$t" || continue
+  case "$t" in
+    *test_ac48.sh) continue ;;
+  esac
+  grep -qE 'LINK|INJECT' "$t" || continue
   if ! bash "$t" >/dev/null 2>&1; then
     printf 'coverage: test failed under tracing: %s\n' "$t" >&2
     failed=1
@@ -145,43 +170,76 @@ for t in "$ROOT"/tests/test_ac*.sh; do
 done
 [ "$failed" -eq 0 ] || exit 1
 
-python3 - "$TMP/counts.pkl" "$TMP/script.py" "$TMP/offset" "$LINK" <<'PY'
+python3 - \
+  "$TMP/link/counts.pkl" "$TMP/link/script.py" "$TMP/link/offset" "$LINK" \
+  "$TMP/inject/counts.pkl" "$TMP/inject/script.py" "$TMP/inject/offset" "$INJECT" <<'PY'
+import os
 import pickle
 import sys
 import trace
 
-counts_file, script_path, offset_file, link_path = (
-    sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4])
-with open(offset_file, "r", encoding="utf-8") as fh:
-    offset = int(fh.read().strip())
-try:
-    with open(counts_file, "rb") as fh:
-        counts, _, _ = pickle.load(fh)
-except (OSError, EOFError, ValueError) as exc:
-    sys.stderr.write("coverage: no trace data (%s)\n" % exc)
-    sys.exit(1)
+args = sys.argv[1:]
+targets = [
+    ("link.sh", args[0], args[1], args[2], args[3]),
+    ("memory-inject.sh", args[4], args[5], args[6], args[7]),
+]
 
-executable = {
-    lineno: 1
-    for lineno in trace._find_executable_linenos(script_path)
-    if lineno > 0
-}
-hit = set()
-for (filename, lineno), count in counts.items():
-    if filename == script_path and count > 0 and lineno in executable:
-        hit.add(lineno)
 
-total = len(executable)
-hit_n = len(hit)
-pct = (100.0 * hit_n / total) if total else 0.0
-print("coverage: %.1f%% (%d/%d)" % (pct, hit_n, total))
-if total == 0 or hit_n * 100 <= 80 * total:
-    with open(link_path, "r", encoding="utf-8") as fh:
-        link_lines = fh.read().splitlines()
-    print("coverage: below threshold (> 80% required); uncovered lines in link.sh:")
-    for lineno in sorted(set(executable) - hit):
-        link_lineno = lineno + offset
-        text = link_lines[link_lineno - 1].rstrip() if 0 < link_lineno <= len(link_lines) else ""
-        print("  %d: %s" % (link_lineno, text))
+def analyze(name, counts_file, script_path, offset_file, orig_path):
+    with open(offset_file, "r", encoding="utf-8") as fh:
+        offset = int(fh.read().strip())
+    try:
+        with open(counts_file, "rb") as fh:
+            counts, _, _ = pickle.load(fh)
+    except (OSError, EOFError, ValueError) as exc:
+        sys.stderr.write("coverage: no trace data for %s (%s)\n" % (name, exc))
+        sys.exit(1)
+    executable = {
+        lineno: 1
+        for lineno in trace._find_executable_linenos(script_path)
+        if lineno > 0
+    }
+    hit = set()
+    for (filename, lineno), count in counts.items():
+        if filename == script_path and count > 0 and lineno in executable:
+            hit.add(lineno)
+    return {
+        "name": name,
+        "offset": offset,
+        "orig_path": orig_path,
+        "executable": executable,
+        "hit": hit,
+    }
+
+
+stats = [analyze(*t) for t in targets]
+total_exec = 0
+total_hit = 0
+for st in stats:
+    exec_n = len(st["executable"])
+    hit_n = len(st["hit"])
+    total_exec += exec_n
+    total_hit += hit_n
+    pct = (100.0 * hit_n / exec_n) if exec_n else 0.0
+    st["pct"] = pct
+    print("coverage: %s %.1f%% (%d/%d)" % (st["name"], pct, hit_n, exec_n))
+
+combined_pct = (100.0 * total_hit / total_exec) if total_exec else 0.0
+print("coverage: total %.1f%% (%d/%d)" % (combined_pct, total_hit, total_exec))
+
+below = (
+    total_exec == 0
+    or total_hit * 100 <= 80 * total_exec
+    or any(len(st["hit"]) == 0 for st in stats)
+)
+if below:
+    print("coverage: below threshold (combined > 80%% and every script covered required); uncovered lines:")
+    for st in stats:
+        with open(st["orig_path"], "r", encoding="utf-8") as fh:
+            orig_lines = fh.read().splitlines()
+        for lineno in sorted(set(st["executable"]) - st["hit"]):
+            orig_lineno = lineno + st["offset"]
+            text = orig_lines[orig_lineno - 1].rstrip() if 0 < orig_lineno <= len(orig_lines) else ""
+            print("  %s:%d: %s" % (st["name"], orig_lineno, text))
     sys.exit(1)
 PY

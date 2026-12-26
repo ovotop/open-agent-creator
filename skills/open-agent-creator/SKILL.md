@@ -53,6 +53,7 @@ metadata:
 - **写入两段**：先落草稿 `scratch.md`（不入库、不被注入），再归并进 `MEMORY.md`；正文含逐字覆盖句，禁止直接往 `MEMORY.md` 追加。
 - **提交纪律**：会话内提交信息固定形如 `mem(<agent>): <一句话>`；`memory.sh sync` 的同步提交必须带 `--message`，缺 `--message` 非零退出；push 只打印命令，由人执行。
 - **软链政策**：软链默认禁用，只有同时具备源码级或本机实测证据、且 `link --check` 有断言能发现其未生效时才允许使用；不满足时改用拷贝并由 `link --check` 发现漂移。
+- **三端自动注入适配器**：三端都自动注入项目级 `MEMORY.md`——pi 用原生 `memory` 槽，Claude Code 与 OpenCode 由 `link.sh` 渲染的受管适配器注入（共用解析器 `memory-inject.sh`；Claude 走用户级 `settings.json` 的 `SubagentStart` hook，OpenCode 走全局插件 `experimental.chat.system.transform`）；用户级不被自动注入，仍靠正文指示读取。
 
 ## `init` 契约（被创建的 agent 必须实现）
 
@@ -81,7 +82,7 @@ metadata:
 - [x] 写 `references/memory-spec.md`、`three-end-matrix.md`
 - [x] 实现 `link` / `init` 脚本与 `--check`
 - [x] 可移植性 lint 规则
-- [ ] 调研 Claude Code / OpenCode 的记忆如何与 pi 兼容
+- [x] 调研 Claude Code / OpenCode 的记忆如何与 pi 兼容
 - [ ] 自我进化流程（lesson → rule → eval → gate）
 
 ## 目录
@@ -91,6 +92,6 @@ skills/open-agent-creator/
 ├── SKILL.md
 ├── references/          # memory-spec.md、three-end-matrix.md
 ├── templates/agent/     # MEMORY.md、.gitignore、memory-body.md、agent.example.md
-└── scripts/          # memory.sh、link.sh
+└── scripts/          # memory.sh、link.sh、memory-inject.sh
 .omo/handoff/            # 本机，不入库：调研事实与设计过程
 ```

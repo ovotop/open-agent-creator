@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "change_name": "agent-memory-adapters",
+  "mode": "openspec-path",
+  "tier": "M",
+  "gate_policy": "deterministic-plus-oracle",
+  "oracle_available": true,
+  "degraded_reason": null,
+  "requires_human": false,
+  "auto_archive": true,
+  "oracle_review": "required",
+  "archive_final_package": "required",
+  "w2": {
+    "test_green": {
+      "passed": true,
+      "command": "bash tests/run.sh && bash tests/quality.sh",
+      "output_excerpt": "PASS tests/test_ac46.sh\nPASS tests/test_ac47.sh\nPASS tests/test_ac48.sh\nPASS tests/test_ac4.sh\nPASS tests/test_ac5.sh\nPASS tests/test_ac6.sh\nPASS tests/test_ac7.sh\nPASS tests/test_ac8.sh\nPASS tests/test_ac9.sh\ntests: 48 total, 48 passed, 0 failed\ncoverage: link.sh 94.4% (727/770)\ncoverage: memory-inject.sh 92.1% (222/241)\ncoverage: total 93.9% (949/1011)\nmutation: link.sh killed=100/100\nmutation: memory-inject.sh killed=45/47\nmutation: total=147 killed=145 strength=98.6%\nmutation: surviving mutants:\n  - memory-inject.sh: invert condition: pi_project_root_from_cwd: os.path.exists(os.path.join(gcur, \".git\"))\n  - memory-inject.sh: string literal \".git\" -> \".gitx\": pi_project_root_from_cwd\nquality: pass (coverage > 80%, mutation strength > 60%)\n"
+    },
+    "coverage": {
+      "passed": true,
+      "gaps": []
+    },
+    "mapping": {
+      "passed": true,
+      "gaps": []
+    },
+    "oracle_gate": {
+      "passed": true
+    }
+  },
+  "disposition": "pass",
+  "halt": false,
+  "checked_at": "2026-12-26T22:08:37+08:00"
+}

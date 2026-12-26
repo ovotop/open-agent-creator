@@ -6,7 +6,7 @@
 
 开工先读项目级记忆 `<项目>/.pi/agent-memory/<agent>/MEMORY.md`，再读用户级记忆 `<用户目录>/.pi/agent/agent-memory/<agent>/MEMORY.md`；`MEMORY.md` 是指针，按其中指针读 `notes/*` 展开文件。
 
-跨端差异：pi 自动注入项目级 `MEMORY.md`（`memory: {scope: project, path: <agent>}`），用户级仍需你按上面的路径读取；Claude Code 与 OpenCode 不注入任何记忆，项目级与用户级都靠本段指示自己读取。任一端读取为空时继续正常工作，不报错、不猜测。
+跨端差异：三端均自动注入项目级 `MEMORY.md`（pi 用原生槽 `memory: {scope: project, path: <agent>}`；Claude Code 与 OpenCode 由本技能渲染的受管适配器注入）；用户级不被自动注入，仍按上面的路径读取。上下文已出现项目级记忆时不再重复读取；任一端读取为空时继续正常工作，不报错、不猜测。
 
 ## 什么算持久经验
 

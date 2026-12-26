@@ -199,3 +199,41 @@
 - 不采用软链的共享路径改用拷贝，由漂移检查（`link --check`）发现不一致。
 - 拷贝与源文件不一致时，`link --check` 以非零状态退出并打印双向 diff，由人决定是否重渲染。
 
+## 9 三端自动注入适配
+
+三端的项目级自动注入由同一份解析器与两端薄适配器实现，产物由 `link.sh render` 渲染、`link.sh --check` 校验漂移。本节只描述适配器契约；第 3 节的唯一注入槽与第 8 节的软链政策不变。
+
+### 共享解析器
+
+- 统一解析器副本：`<用户目录>/.config/open-agent-creator/memory-inject.sh`，由仓库内 `scripts/memory-inject.sh` 渲染拷贝而来（chmod 755），Claude Code 与 OpenCode 两个适配器共用同一份。
+- 调用方言固定为 bash：适配器与测试一律显式 `bash <脚本路径> ...` 调用，不依赖 shebang 被 `sh`/`dash` 执行。
+- 两种调用形态：
+  - `bash <用户目录>/.config/open-agent-creator/memory-inject.sh --agent <name> --cwd <dir> [--format text]`：按第 4 节解析项目根，读取 `<项目>/.pi/agent-memory/<agent>/MEMORY.md` 并输出正文；文件缺失或为空时输出为空、退出 0；参数错误、非法 agent 名（空、含 `/` 或 `\`、`.`、`..`、`~` 前缀）或 `--cwd` 不存在时退出 2。
+  - `bash <用户目录>/.config/open-agent-creator/memory-inject.sh --format claude-hook`：从 stdin 读 Claude 钩子 JSON，取 `agent_type` 与 `cwd`；解析到非空记忆时输出 `{"hookSpecificOutput":{"hookEventName":"SubagentStart","additionalContext":"<block>"}}`。
+- 限幅：200 行 / 16384 字节，取先到者，按整行截断，与 pi 上限一致。
+- 软链拒绝：项目根到 `MEMORY.md` 的路径上任一组件为软链时静默空输出退出 0，与 `memory.sh lint` 规则 8 对项目根以下组件同口径；该口径有意严于 pi（pi 只拒绝指向根外的软链），属已知跨端分歧。项目根以上的祖先软链不拒，以免系统临时目录的软链误伤。
+- fail-open：记忆缺失、损坏或解析失败时一律空输出、不打印错误、不阻塞宿主；`--format claude-hook` 永不非零退出。
+
+### Claude Code 适配器
+
+- 注入点：用户级 `<用户目录>/.claude/settings.json` 的 `hooks.SubagentStart` 受管条目，matcher `.*`（正则匹配任意 `agent_type`），hook 命令固定为 `bash "$HOME/.config/open-agent-creator/memory-inject.sh" --format claude-hook`，类型 `command`。
+- 不走 per-agent frontmatter 的 `hooks`：Claude Code 先执行用户级 settings 注册的 `SubagentStart`，之后才把该 agent 自己的 `hooks` 注册进 registry，per-agent 的 `hooks` 无法给自己注入。
+- 受管身份下沉到嵌套 hook 项：仅 `hooks.SubagentStart[].hooks[]` 中 `command` 与期望命令完全相等的项视为受管；渲染时先移除这些受管项（所在条目因此变空才移除该条目），再在数组末尾追加恰好一条规范条目，重复 render 幂等。
+- 保留用户已有的其他键、其他 hook 事件、其他条目与嵌套项及其顺序；`settings.json` 缺失则创建。
+- `settings.json` 按严格 JSON 解析：解析失败（含 JSONC 注释）、根不是对象、`hooks` 不是对象、`hooks.SubagentStart` 不是数组或数组元素不是对象时，`link.sh render` 以退出码 2 退出、不写文件、不覆盖用户内容。
+- 不启用 Claude 原生 `memory` 字段，渲染出的 Claude target 文件不写 `memory`/`hooks` 字段。
+
+### OpenCode 适配器
+
+- 注入点：全局插件 `<用户目录>/.config/opencode/plugins/open-agent-memory.js`，由 `link.sh render` 从内置模板生成（一个共享插件覆盖所有 agent）。
+- 插件经 `event` / `chat.message` / `chat.params` 学到 `sessionID → agent` 映射，在 `experimental.chat.system.transform`（参数 `{sessionID, model}`，输出 `{system: string[]}`）中显式 `bash` 调用共享解析器，把该 agent 的项目级 `MEMORY.md` 注入 `system` 数组。
+- 每次模型请求独立注入一次，不跨请求累积；未知 session（含首个请求尚未建立映射的竞态）、无记忆或解析器失败时不修改 `system`、不抛错（fail-open）。
+- `experimental.*` 属实验 API，OpenCode 升级可能改变签名；以本机 1.18.31 行为为准。
+
+### 受管与漂移检查
+
+- 解析器副本、Claude `settings.json` 受管 hook 条目、OpenCode 插件文件三者都纳入 `link.sh render` 的受管产物与 `link.sh --check` 的漂移检查：缺失或内容不同判漂移并以退出码 1 退出；一致时静默。
+- 用户 `settings.json` 其他键、其他 hooks 的改动不算漂移。
+- 仓库没有任何某端目标但对应适配器产物仍存在时，按 extra 语义报漂移；`--harness` / `--agent` 收窄时不误报仓库共享产物。
+- 本节所有路径示例用 `<用户目录>/...` 占位；适配器产物是拷贝而非软链，第 8 节软链政策不变。
+
