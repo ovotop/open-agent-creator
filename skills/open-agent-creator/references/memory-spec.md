@@ -68,6 +68,7 @@
         scratch.md
         local/
         notes/
+        evolution/
 ```
 
 用户级（位于用户目录下，每个 agent 一个独立 git clone）：
@@ -81,7 +82,15 @@
           .git/
             config
           MEMORY.md
+          evolution/
 ```
+
+### 自我进化目录
+
+- 两个存储域的 `<agent>/` 下都有可选 `evolution/` 子目录，与记忆同域：项目级 `<项目>/.pi/agent-memory/<agent>/evolution/`，用户级 `<用户目录>/.pi/agent/agent-memory/<agent>/evolution/`。
+- `evolution/` 的布局、记录格式与流程以 `references/evolution.md` 为准。
+- 边界一：会话内提交点的触发集显式包含 `evolution/` 变更（扩展 §6 触发集）；`memory.sh sync` 的脏检查与暂存只覆盖 `MEMORY.md` 与 `notes/*`，不自动提交 `evolution/`，sync 前先在会话内完成 `evolution/` 提交。
+- 边界二：`evolution/rules/R-*.md` 是 `MEMORY.md` 的合法指针目标（§5「展开内容放在 `notes/`」的显式例外）；既有 `memory.sh lint` 规则 7 只扫描 `](notes/...)` 指针，不检查其断链。
 
 命名对齐规则：目录名 = `memory.path` = 三端正文引用路径末段 = agent 文件名。
 

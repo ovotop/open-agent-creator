@@ -9,7 +9,7 @@ SPEC="$SKILL_DIR/references/memory-spec.md"
 MATRIX="$SKILL_DIR/references/three-end-matrix.md"
 SKILL="$SKILL_DIR/SKILL.md"
 MAIN_SPEC="$ROOT/openspec/specs/agent-memory/spec.md"
-DELTA_SPEC="$ROOT/openspec/changes/agent-memory-adapters/specs/agent-memory/spec.md"
+DELTA_SPEC="$ROOT/openspec/changes/archive/2026-12-26-agent-memory-adapters/specs/agent-memory/spec.md"
 
 # ============================================================================
 # WHEN: 检查交付的模板与规范文档
@@ -156,8 +156,8 @@ assert_not_contains "$matrix" "/home/"
 # ============================================================================
 assert_contains "$skill" "- [x] 调研 Claude Code / OpenCode 的记忆如何与 pi 兼容"
 assert_not_contains "$skill" "- [ ] 调研 Claude Code / OpenCode 的记忆如何与 pi 兼容"
-# 下一步保留未勾选的自我进化流程
-assert_contains "$skill" "- [ ] 自我进化流程"
+# 自我进化流程已勾选（ac6 同步：归档后的 SKILL.md）
+assert_contains "$skill" "- [x] 自我进化流程"
 assert_not_contains "$skill" "不注入任何记忆"
 assert_not_contains "$skill" "Claude Code 与 OpenCode 不注入"
 

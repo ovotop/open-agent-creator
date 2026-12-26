@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "change_name": "agent-self-evolution",
+  "scenarios": {
+    "ac1": {
+      "id": "ac1",
+      "anchor": "37f4a5045e54e6d4",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [],
+      "oracle_block_count": 1,
+      "reviewed_at": "2026-12-27T01:39:03+08:00",
+      "review_round": 2
+    },
+    "ac2": {
+      "id": "ac2",
+      "anchor": "bea98ca5a12e8a42",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-27T01:37:14+08:00",
+      "review_round": 1
+    },
+    "ac3": {
+      "id": "ac3",
+      "anchor": "22c91270587b977c",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-27T01:37:14+08:00",
+      "review_round": 1
+    },
+    "ac4": {
+      "id": "ac4",
+      "anchor": "793535b4792e78b7",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-27T01:37:14+08:00",
+      "review_round": 1
+    },
+    "ac5": {
+      "id": "ac5",
+      "anchor": "87caa2d42e47ff65",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-27T01:37:14+08:00",
+      "review_round": 1
+    },
+    "ac6": {
+      "id": "ac6",
+      "anchor": "2e9e58ee20df66cc",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-27T01:37:14+08:00",
+      "review_round": 1
+    },
+    "ac7": {
+      "id": "ac7",
+      "anchor": "5728e6d0c5587cca",
+      "verdict": "pass",
+      "blockers": [],
+      "suggestions": [],
+      "oracle_block_count": 0,
+      "reviewed_at": "2026-12-27T01:37:14+08:00",
+      "review_round": 1
+    }
+  },
+  "blockers": [],
+  "overall_verdict": "awaiting-verify"
+}

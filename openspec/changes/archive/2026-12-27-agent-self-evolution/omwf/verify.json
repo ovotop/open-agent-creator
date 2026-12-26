@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "change_name": "agent-self-evolution",
+  "mode": "openspec-path",
+  "tier": "M",
+  "gate_policy": "deterministic-plus-oracle",
+  "oracle_available": true,
+  "degraded_reason": null,
+  "requires_human": false,
+  "auto_archive": true,
+  "oracle_review": "required",
+  "archive_final_package": "required",
+  "w2": {
+    "test_green": {
+      "passed": true,
+      "command": "bash openspec/changes/agent-self-evolution/checks/run_all.sh",
+      "output_excerpt": "=== ac3.sh ===\nPASS: ac3 规则升级 -> 默认阈值 2/3、config 覆盖键、rule 必填字段与状态枚举、target 三层、proposed 不直接生效齐全\n=== ac4.sh ===\nPASS: ac4 复现验证 -> active 前 >=1 条 result: pass replay 或 waiver、replay 字段与取值、复现真实任务与改前改后对比、open-skill-ab-eval 的 result.json、fail 不得升级 active 齐全\n=== ac5.sh ===\nPASS: ac5 观察、回滚与提交 -> 默认观察 3 次真实任务、回归条件与状态/回滚、同一次 commit 并入会话内提交点、lesson-only 也提交、sync 边界与提交信息、不自动 push 齐全\n=== ac6.sh ===\nPASS: ac6 流程门边界与基线回归 -> scripts/ 无新增运行时脚本、evolution.md 写明 gate 边界、tests/run.sh 48/48 全绿\n=== ac7.sh ===\nPASS: ac7 文档与入口同步 -> SKILL.md 勾选/摘要/目录、README 实际参考文件表、memory-spec §4 目录树与两条边界、delta spec Purpose 与 7 个 Scenario 齐全"
+    },
+    "coverage": {
+      "passed": true,
+      "gaps": []
+    },
+    "mapping": {
+      "passed": true,
+      "gaps": []
+    },
+    "oracle_gate": {
+      "passed": true
+    }
+  },
+  "disposition": "pass",
+  "halt": false,
+  "checked_at": "2026-12-27T01:39:41+08:00"
+}
